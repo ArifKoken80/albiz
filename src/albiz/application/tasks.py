@@ -15,6 +15,7 @@ from typing import Any, Protocol
 from albiz.infra.errors import ScanCancelledError
 
 ProgressCallback = Callable[[float, str], None]
+EventCallback = Callable[[object], None]
 
 
 class CancellationToken:
@@ -43,9 +44,14 @@ class CancellationToken:
 class TaskContext:
     cancel: CancellationToken = field(default_factory=CancellationToken)
     on_progress: ProgressCallback = lambda _f, _m: None
+    on_event: EventCallback = lambda _e: None
 
     def progress(self, fraction: float, message: str = "") -> None:
         self.on_progress(min(max(fraction, 0.0), 1.0), message)
+
+    def emit(self, event: object) -> None:
+        """Structured events (e.g. module started/finished) for richer UIs."""
+        self.on_event(event)
 
 
 class Task(Protocol):

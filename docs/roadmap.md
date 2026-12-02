@@ -6,8 +6,8 @@
 | 1 | Foundation: structure, domain models, config, logging, errors, safe process runner, tests | Done |
 | 2 | PySide6 shell, navigation, dashboard, worker/cancellation infra | Done |
 | 3 | Platform detection, Windows adapters, permission assessment | Done |
-| 4 | System inventory | Next |
-| 5 | Defender integration | |
+| 4 | System inventory, scan orchestrator, progress page | Done |
+| 5 | Defender integration | Next |
 | 6 | Malware analysis (YARA-X, hashing, trusted rules) | |
 | 7 | Endpoint audits (process, startup, network, accounts, config) | |
 | 8 | Server profile | |

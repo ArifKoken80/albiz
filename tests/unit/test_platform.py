@@ -154,7 +154,8 @@ class TestCompatibility:
 class TestCatalog:
     def test_twelve_modules(self) -> None:
         assert len(MODULES) == 12
-        assert not any(m.implemented for m in MODULES)  # honest until built
+        # only modules that really exist may claim to be implemented
+        assert {m.module_id for m in MODULES if m.implemented} == {"inventory"}
 
     def test_profiles(self) -> None:
         quick_ws = profile_modules(ScanProfileKind.QUICK, TargetRole.WORKSTATION)

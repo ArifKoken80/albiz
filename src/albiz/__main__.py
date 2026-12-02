@@ -25,6 +25,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--host-info", action="store_true", help="print host compatibility assessment and exit"
     )
+    parser.add_argument(
+        "--scan",
+        choices=["quick", "full"],
+        help="run a read-only scan without GUI (requires --operator and --i-am-authorized)",
+    )
+    parser.add_argument("--operator", default="", help="operator name recorded with the scan")
+    parser.add_argument(
+        "--i-am-authorized",
+        action="store_true",
+        help="confirm you are authorized to assess this computer",
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     args = parser.parse_args(argv)
 
@@ -62,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.host_info:
         _print_host_info(ctx)
         return 0
+    if args.scan:
+        return _cli_scan(ctx, args.scan, args.operator, args.i_am_authorized)
 
     from albiz.ui.app import run_gui  # import Qt only when the GUI is requested
 
@@ -88,3 +101,36 @@ def _print_host_info(ctx: AppContext) -> None:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _cli_scan(ctx: AppContext, kind: str, operator: str, authorized: bool) -> int:
+    from albiz.application.catalog import profile_modules
+    from albiz.application.orchestrator import ScanOrchestrator
+    from albiz.application.registry import default_module_registry
+    from albiz.domain.enums import ScanProfileKind, TargetRole
+    from albiz.domain.models import ScanProfile, ScanSession
+
+    if not authorized or not operator.strip():
+        print("Refusing to scan: pass --operator NAME and --i-am-authorized.", file=sys.stderr)
+        return 2
+    role = ctx.host.role
+    server = role is TargetRole.SERVER
+    profile = ScanProfile(
+        kind=ScanProfileKind(kind),
+        role=role,
+        module_ids=profile_modules(ScanProfileKind(kind), role),
+        max_workers=1 if server else ctx.settings.scan.max_workers,
+        low_impact=server,
+    )
+    session = ScanSession(host=ctx.host, profile=profile, albiz_version=__version__)
+    session = session.authorize(operator)
+    done = ScanOrchestrator(session, default_module_registry()).run(TaskContext())
+    print(f"Session {done.session_id[:8]}: {done.state.value}")
+    for r in done.results:
+        print(f"[{r.module_id}] findings={len(r.findings)} evidence={len(r.evidence)}")
+        for c in r.coverage:
+            extra = f" - {c.reason}" if c.reason else ""
+            print(f"    {c.state.value:<18} {c.title}{extra}")
+        for f in r.findings:
+            print(f"    FINDING {f.severity.value}/{f.confidence.value}: {f.title}")
+    return 0

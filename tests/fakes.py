@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from albiz.domain.enums import ElevationType
+from albiz.modules.inventory import (
+    DiskInfo,
+    Partial,
+    SecurityProduct,
+    ServiceInfo,
+    SoftwareInfo,
+)
 from albiz.platform.windows.native import (
     VER_NT_DOMAIN_CONTROLLER,
     VER_NT_SERVER,
@@ -110,3 +119,44 @@ SCENARIOS: dict[str, tuple[FakeRegistry, FakeNative]] = {
         FakeNative(OsVersionInfo(6, 3, 9600, VER_NT_SERVER)),
     ),
 }
+
+
+@dataclass
+class FakeInventory:
+    """Synthetic inventory provider; every failure mode is switchable."""
+
+    free_percent: float = 50.0
+    av_products: int = 1
+    services_denied: int = 0
+    software_raises: Exception | None = None
+    av_raises: Exception | None = None
+    service_count: int = 5
+
+    def boot_time(self) -> datetime:
+        return datetime.now(UTC) - timedelta(days=3)
+
+    def hardware(self) -> dict[str, object]:
+        return {"logical_cpus": 8, "memory_total_bytes": 16 * 2**30}
+
+    def disks(self) -> list[DiskInfo]:
+        total = 100 * 2**30
+        return [DiskInfo("C:\\", "NTFS", total, int(total * self.free_percent / 100), True)]
+
+    def services(self, cancel: Callable[[], None]) -> Partial[ServiceInfo]:
+        items = []
+        for i in range(self.service_count):
+            cancel()
+            items.append(
+                ServiceInfo(f"svc{i}", f"Service {i}", "running", "automatic", "x.exe", "System")
+            )
+        return Partial(items, len(items), self.services_denied)
+
+    def installed_software(self, cancel: Callable[[], None]) -> Partial[SoftwareInfo]:
+        if self.software_raises:
+            raise self.software_raises
+        return Partial([SoftwareInfo("App", "1.0", "Vendor", "20260101", "machine-64")], 1, 0)
+
+    def security_products(self) -> list[SecurityProduct]:
+        if self.av_raises:
+            raise self.av_raises
+        return [SecurityProduct("Windows Defender", 397568, "")][: self.av_products]

@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import threading
+import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.fakes import SCENARIOS
+from tests.fakes import SCENARIOS, FakeInventory
 
 from albiz.application.context import AppContext, build_context
 from albiz.application.tasks import TaskContext
 from albiz.domain.enums import ScanMode, SessionState, TargetRole
 from albiz.infra.config import Settings
 from albiz.infra.paths import AppPaths
+from albiz.modules.inventory import InventoryModule, Partial, ServiceInfo
 from albiz.platform.windows.adapter import WindowsPlatformAdapter
 from albiz.ui.main_window import PLANNED_PAGES, MainWindow
 from albiz.ui.pages.new_scan import NewScanPage
@@ -61,11 +64,75 @@ def make_ctx(tmp_path: Path, scenario: str = "win11_25h2_pro_limited_admin") -> 
     )
 
 
+def fake_registry(provider: FakeInventory | None = None) -> dict[str, Any]:
+    p = provider or FakeInventory(av_products=0)
+    return {"inventory": lambda: InventoryModule(p)}
+
+
 @pytest.fixture
 def window(qtbot: Any, tmp_path: Path, runner: TaskRunner) -> MainWindow:
-    w = MainWindow(make_ctx(tmp_path), runner)
+    w = MainWindow(make_ctx(tmp_path), runner, fake_registry())
     qtbot.addWidget(w)
     return w
+
+
+def authorize(w: MainWindow) -> None:
+    w.new_scan.operator.setText("analyst")
+    w.new_scan.confirm.setChecked(True)
+    w.new_scan.authorize_btn.click()
+
+
+class TestScanFlow:
+    def test_authorize_runs_scan_and_updates_dashboard(
+        self, qtbot: Any, window: MainWindow
+    ) -> None:
+        with qtbot.waitSignal(window.progress.scan_finished, timeout=10_000) as blocker:
+            authorize(window)
+            assert window.stack.currentWidget() is window.progress
+        assert blocker.args[0].state is SessionState.COMPLETED
+        qtbot.waitUntil(lambda: not window.progress.running, timeout=3000)
+        assert window.progress.findings.rowCount() == 1  # synthetic "no antivirus"
+        assert window.progress.checks.rowCount() == 6 + 4  # inventory + 4 unsupported
+        cards = window.dashboard.cards
+        assert cards["assessment"].value.text() == "Scan incomplete"
+        assert cards["high"].value.text() == "1"
+        assert cards["coverage"].value.text() == "6 / 10 checks"
+        assert "not treated as passed" in window.progress.status.text()
+
+    def test_cancel_scan(self, qtbot: Any, tmp_path: Path, runner: TaskRunner) -> None:
+        class SlowInventory(FakeInventory):
+            def services(self, cancel: Callable[[], None]) -> Partial[ServiceInfo]:
+                for _ in range(500):
+                    cancel()
+                    time.sleep(0.01)
+                return super().services(cancel)
+
+        w = MainWindow(make_ctx(tmp_path), runner, fake_registry(SlowInventory()))
+        qtbot.addWidget(w)
+        authorize(w)
+        qtbot.waitUntil(lambda: w.progress.cancel_btn.isEnabled(), timeout=2000)
+        with qtbot.waitSignal(w.progress.scan_finished, timeout=10_000) as blocker:
+            w.progress.cancel()
+        assert blocker.args[0].state is SessionState.CANCELLED
+        assert "Scan incomplete" in w.progress.status.text()
+
+    def test_second_scan_refused_while_running(
+        self, qtbot: Any, tmp_path: Path, runner: TaskRunner
+    ) -> None:
+        class SlowInventory(FakeInventory):
+            def services(self, cancel: Callable[[], None]) -> Partial[ServiceInfo]:
+                for _ in range(300):
+                    cancel()
+                    time.sleep(0.01)
+                return super().services(cancel)
+
+        w = MainWindow(make_ctx(tmp_path), runner, fake_registry(SlowInventory()))
+        qtbot.addWidget(w)
+        authorize(w)
+        authorize(w)
+        assert "already running" in w.new_scan.result.text()
+        with qtbot.waitSignal(w.progress.scan_finished, timeout=10_000):
+            w.progress.cancel()
 
 
 class TestWorkers:
@@ -112,7 +179,7 @@ class TestMainWindow:
     def test_all_twelve_pages(self, window: MainWindow) -> None:
         assert window.nav.count() == 12
         assert window.stack.count() == 12
-        assert len(PLANNED_PAGES) == 8
+        assert len(PLANNED_PAGES) == 7
         assert {"new_scan", "settings", "dashboard", "about"} <= set(window.pages)
 
     def test_navigation(self, window: MainWindow) -> None:

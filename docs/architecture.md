@@ -36,6 +36,19 @@ least one `CoverageRecord` — even on failure. This is enforced by validation, 
 | Unknown config keys are errors | `infra.config` |
 | Secrets are redacted from logs | `infra.logging_setup` |
 
+## Scan execution
+
+`ScanOrchestrator` (application layer) runs an **authorized** `ScanSession`.
+Each module receives a `ScanContext` (host, cancellation token, progress sink)
+and returns a `ModuleResult`. Inside modules, `ResultBuilder.check()` maps
+exceptions to coverage states (`PermissionError` → permission_denied,
+`ComponentUnavailableError` → unsupported, anything else → error), so a check can
+never silently disappear. Unregistered modules become `unsupported`; crashing
+modules become `error`; cancellation keeps finished work and marks the rest
+`skipped`. The GUI runs the orchestrator in a `TaskWorker`; a task that returns
+normally always delivers its result, including a cancelled scan's partial
+results.
+
 ## Portable layout
 
 All runtime paths derive from the application root (`ALBIZ.exe` directory, or

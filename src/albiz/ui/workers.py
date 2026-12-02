@@ -20,6 +20,7 @@ log = logging.getLogger("albiz.ui.workers")
 
 class WorkerSignals(QObject):
     progress = Signal(float, str)
+    task_event = Signal(object)  # not 'event': that would shadow QObject.event()
     succeeded = Signal(object)
     failed = Signal(str)
     cancelled = Signal()
@@ -38,7 +39,11 @@ class TaskWorker(QRunnable):
         self.token.cancel()
 
     def run(self) -> None:
-        ctx = TaskContext(cancel=self.token, on_progress=self.signals.progress.emit)
+        ctx = TaskContext(
+            cancel=self.token,
+            on_progress=self.signals.progress.emit,
+            on_event=self.signals.task_event.emit,
+        )
         try:
             result: Any = self.task.run(ctx)
         except ScanCancelledError:
@@ -47,10 +52,10 @@ class TaskWorker(QRunnable):
             log.exception("task %r failed", self.task.title)
             self.signals.failed.emit(f"{type(exc).__name__}: {exc}")
         else:
-            if self.token.cancelled:
-                self.signals.cancelled.emit()
-            else:
-                self.signals.succeeded.emit(result)
+            # A task that returns normally owns its result, even if it was
+            # cancelled: e.g. a cancelled scan returns its partial results,
+            # which must reach the UI rather than be discarded.
+            self.signals.succeeded.emit(result)
         finally:
             self.signals.finished.emit()
 

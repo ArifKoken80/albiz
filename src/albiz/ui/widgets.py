@@ -46,8 +46,8 @@ class Page(QWidget):
         t = QLabel(title)
         t.setObjectName("pageTitle")
         self.root.addWidget(t)
-        if subtitle:
-            s = QLabel(subtitle)
-            s.setObjectName("pageSubtitle")
-            s.setWordWrap(True)
-            self.root.addWidget(s)
+        self.subtitle = QLabel(subtitle)
+        self.subtitle.setObjectName("pageSubtitle")
+        self.subtitle.setWordWrap(True)
+        self.subtitle.setVisible(bool(subtitle))
+        self.root.addWidget(self.subtitle)

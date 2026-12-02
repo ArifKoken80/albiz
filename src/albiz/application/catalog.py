@@ -40,7 +40,7 @@ class ModuleSpec:
 MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("inventory", "System inventory", 4, AdminNeed.PARTIAL,
                "Some service and software details are only visible to administrators.",
-               Impact.LOW),
+               Impact.LOW, implemented=True),
     ModuleSpec("defender_health", "Defender health", 5, AdminNeed.PARTIAL,
                "Exclusion lists and full threat history require elevation.", Impact.LOW),
     ModuleSpec("malware", "Malware analysis", 6, AdminNeed.PARTIAL,

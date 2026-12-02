@@ -17,15 +17,20 @@ class CancellationToken(Protocol):
     @property
     def cancelled(self) -> bool: ...
 
+    def raise_if_cancelled(self) -> None: ...
+
 
 class ProgressSink(Protocol):
     def report(self, module_id: str, fraction: float, message: str) -> None: ...
 
 
 class ScanContext(Protocol):
-    host: HostInfo
-    cancel: CancellationToken
-    progress: ProgressSink
+    @property
+    def host(self) -> HostInfo: ...
+    @property
+    def cancel(self) -> CancellationToken: ...
+    @property
+    def progress(self) -> ProgressSink: ...
 
 
 class ScanModule(Protocol):

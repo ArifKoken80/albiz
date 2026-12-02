@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
@@ -17,18 +19,21 @@ from PySide6.QtWidgets import (
 
 from albiz import PRODUCT_NAME, TAGLINE, __version__
 from albiz.application.context import AppContext
+from albiz.application.orchestrator import ModuleFactory
+from albiz.application.registry import default_module_registry
 from albiz.domain.enums import PrivilegeLevel
+from albiz.domain.models import ScanSession
 from albiz.ui.logo import app_icon, shield_pixmap
 from albiz.ui.pages.dashboard import DashboardPage
 from albiz.ui.pages.new_scan import NewScanPage
 from albiz.ui.pages.placeholder import PlaceholderPage
+from albiz.ui.pages.scan_progress import ScanProgressPage
 from albiz.ui.pages.settings_page import SettingsPage
 from albiz.ui.widgets import Page
 from albiz.ui.workers import TaskRunner
 
 # (page_id, nav label, purpose, planned phase)
 PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
-    ("progress", "Scan Progress", "Live module progress with cancellation.", 4),
     ("findings", "Security Findings", "All findings with severity and confidence.", 9),
     ("finding_details", "Finding Details", "Evidence, explanation and provenance.", 9),
     ("risk", "Risk Overview", "Explainable risk score and contributing factors.", 9),
@@ -40,9 +45,17 @@ PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, ctx: AppContext, runner: TaskRunner) -> None:
+    def __init__(
+        self,
+        ctx: AppContext,
+        runner: TaskRunner,
+        registry: Mapping[str, ModuleFactory] | None = None,
+    ) -> None:
         super().__init__()
         self.runner = runner
+        self._rights = (
+            "Elevated" if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR else "Not elevated"
+        )
         self.setWindowTitle(f"{PRODUCT_NAME} — Portable Endpoint Security")
         self.setWindowIcon(app_icon())
         self.resize(1280, 800)
@@ -63,8 +76,14 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
-        self.add_page("Dashboard", DashboardPage(ctx, runner))
-        self.add_page("New Scan", NewScanPage(ctx))
+        self.dashboard = DashboardPage(ctx, runner)
+        self.new_scan = NewScanPage(ctx)
+        self.progress = ScanProgressPage(
+            runner, default_module_registry() if registry is None else registry
+        )
+        self.add_page("Dashboard", self.dashboard)
+        self.add_page("New Scan", self.new_scan)
+        self.add_page("Scan Progress", self.progress)
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
         self.add_page("Settings", SettingsPage(ctx))
@@ -72,12 +91,26 @@ class MainWindow(QMainWindow):
 
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
-        rights = (
-            "Elevated" if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR else "Not elevated"
-        )
+        self.new_scan.session_authorized.connect(self.start_scan)
+        self.progress.scan_finished.connect(self._on_scan_finished)
+        self._set_status("No scan active")
+
+    def _set_status(self, text: str) -> None:
         self.statusBar().showMessage(
-            f"{PRODUCT_NAME} {__version__} · Read-only · {rights} · No scan active"
+            f"{PRODUCT_NAME} {__version__} · Read-only · {self._rights} · {text}"
         )
+
+    def start_scan(self, session: ScanSession) -> None:
+        if self.progress.running:
+            self.new_scan.result.setText("A scan is already running; wait for it or cancel it.")
+            return
+        self.progress.start(session)
+        self.show_page("progress")
+        self._set_status(f"Scan {session.session_id[:8]} running")
+
+    def _on_scan_finished(self, session: ScanSession) -> None:
+        self.dashboard.apply_scan(session)
+        self._set_status(f"Last scan {session.session_id[:8]}: {session.state.value}")
 
     def _build_sidebar(self) -> QWidget:
         side = QWidget()

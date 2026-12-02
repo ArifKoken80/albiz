@@ -6,8 +6,10 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "Apache-2.0" }
 dependencies = [
+    "psutil>=7,<8",
     "pydantic>=2.9,<3",
     "pyside6-essentials>=6.12,<6.13",
+    "pywin32>=312 ; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +28,8 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pytest-qt>=4.4",
+    "types-psutil>=7.2.2.20261122",
+    "types-pywin32>=312.0.0.20261122",
 ]
 
 [project.scripts]

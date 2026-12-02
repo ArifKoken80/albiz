@@ -25,7 +25,9 @@ from PySide6.QtWidgets import (
 from albiz import __version__
 from albiz.application.context import AppContext
 from albiz.application.self_check import SelfCheckReport, SelfCheckTask
-from albiz.domain.enums import CoverageState, ElevationType, SupportStatus
+from albiz.application.summary import VERDICT_LABELS, summarize
+from albiz.domain.enums import AssessmentVerdict, CoverageState, ElevationType, SupportStatus
+from albiz.domain.models import ScanSession
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
@@ -55,6 +57,16 @@ class DashboardState:
     coverage_percent: float | None = None
     rule_version: str | None = None
 
+
+VERDICT_COLORS = {
+    AssessmentVerdict.THREAT_DETECTED: COLORS["critical"],
+    AssessmentVerdict.SUSPICIOUS_INDICATORS: COLORS["high"],
+    AssessmentVerdict.SCAN_INCOMPLETE: COLORS["medium"],
+    AssessmentVerdict.SCAN_ERROR: COLORS["critical"],
+    AssessmentVerdict.SCANNER_UNAVAILABLE: COLORS["medium"],
+    AssessmentVerdict.ENGINE_OUTDATED: COLORS["medium"],
+    # NO_THREAT_DETECTED is deliberately not green: absence of findings is not proof.
+}
 
 SUPPORT_COLORS = {
     SupportStatus.SUPPORTED: None,
@@ -156,6 +168,27 @@ class DashboardPage(Page):
             "—" if s.coverage_percent is None else f"{s.coverage_percent:.0f}%", "No data"
         )
         c["versions"].set(f"ALBIZ {__version__}", f"Rules: {s.rule_version or 'not installed'}")
+
+    def apply_scan(self, session: ScanSession) -> None:
+        """Show the outcome of a finished (or cancelled) scan, conservatively."""
+        s = summarize(session)
+        c = self.cards
+        when = (session.finished_at or session.created_at).astimezone().strftime("%Y-%m-%d %H:%M")
+        c["last_scan"].set(when, f"{session.profile.kind.value} · {session.state.value}")
+        c["assessment"].set(
+            VERDICT_LABELS[s.verdict],
+            "Incomplete checks are not treated as passed."
+            if s.verdict is AssessmentVerdict.SCAN_INCOMPLETE
+            else f"{s.findings} finding(s)",
+            VERDICT_COLORS.get(s.verdict),
+        )
+        c["critical"].set(str(s.critical), "From completed checks only")
+        c["high"].set(str(s.high), "From completed checks only")
+        c["coverage"].set(
+            f"{s.completed_checks} / {s.total_checks} checks",
+            "Unweighted count; weighted coverage arrives in Phase 9",
+            COLORS["medium"] if s.incomplete_checks else None,
+        )
 
     # ----------------------------------------------------------- self-check
 

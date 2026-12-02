@@ -155,7 +155,11 @@ class TestCatalog:
     def test_twelve_modules(self) -> None:
         assert len(MODULES) == 12
         # only modules that really exist may claim to be implemented
-        assert {m.module_id for m in MODULES if m.implemented} == {"inventory", "defender_health"}
+        assert {m.module_id for m in MODULES if m.implemented} == {
+            "inventory",
+            "defender_health",
+            "malware",
+        }
 
     def test_profiles(self) -> None:
         quick_ws = profile_modules(ScanProfileKind.QUICK, TargetRole.WORKSTATION)

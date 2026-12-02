@@ -95,6 +95,14 @@ class NewScanPage(Page):
             "Also run a Microsoft Defender quick scan (several minutes, uses CPU)." + warn
         )
         form.addRow("Defender scan", self.defender_scan)
+        self.scan_paths = QLineEdit()
+        self.scan_paths.setPlaceholderText(
+            "Optional extra folders for malware analysis, separated by ';'"
+        )
+        self.scan_paths.setToolTip(
+            "Malware analysis always checks Temp, Downloads, Startup and Public folders."
+        )
+        form.addRow("Extra folders", self.scan_paths)
         self.root.addLayout(form)
 
         self.table = QTableWidget(len(MODULES), 6)
@@ -257,7 +265,11 @@ class NewScanPage(Page):
             max_workers=1 if self.is_server else self.ctx.settings.scan.max_workers,
             low_impact=self.is_server,
             defender_quick_scan=self.defender_scan.isChecked(),
+            scan_paths=self.extra_paths(),
         )
+
+    def extra_paths(self) -> tuple[str, ...]:
+        return tuple(p.strip() for p in self.scan_paths.text().split(";") if p.strip())
 
     def authorize(self) -> None:
         if not self.authorize_btn.isEnabled():

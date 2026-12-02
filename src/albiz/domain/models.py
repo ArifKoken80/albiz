@@ -197,6 +197,8 @@ class ScanProfile(DomainModel):
     low_impact: bool = False
     # High-resource actions need their own explicit opt-in, separate from authorization.
     defender_quick_scan: bool = False
+    # Extra folders for malware analysis; empty = platform default staging locations.
+    scan_paths: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _server_defaults(self) -> ScanProfile:

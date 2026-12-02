@@ -91,12 +91,18 @@ class SelfCheckTask:
         return CheckResult("config", "Configuration", CoverageState.COMPLETED, "valid")
 
     def _check_rules(self) -> CheckResult:
+        """Bundled rules must compile; external packages stay unloaded until signed (Phase 12)."""
+        from albiz.detection.rules import load_bundled
+        from albiz.detection.yara_engine import YaraEngine
+
+        engine = YaraEngine(load_bundled())
+        detail = (
+            f"bundled rules: {engine.rule_count} YARA rules, digest {engine.rule_set.digest[:12]}"
+        )
         rules = self._paths.rules
         if rules.is_dir() and any(rules.iterdir()):
-            return CheckResult("rules", "Rule package", CoverageState.COMPLETED, str(rules))
-        return CheckResult(
-            "rules", "Rule package", CoverageState.SKIPPED, "no rule package installed yet"
-        )
+            detail += "; files in rules/ are ignored until signed packages are supported"
+        return CheckResult("rules", "Detection rules", CoverageState.COMPLETED, detail)
 
     def _check_integrity(self) -> CheckResult:
         return CheckResult(

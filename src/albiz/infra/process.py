@@ -78,7 +78,9 @@ class SafeProcessRunner:
         *,
         timeout: float | None = None,
         check: bool = False,
+        input_data: bytes | None = None,
     ) -> ProcessResult:
+        """Run to completion. ``input_data`` is passed on stdin (data, never a command)."""
         if isinstance(args, str):
             raise TypeError("args must be a sequence of strings, not a single string")
         exe = self.resolve(tool)
@@ -90,7 +92,8 @@ class SafeProcessRunner:
                 capture_output=True,
                 timeout=timeout or self._timeout,
                 shell=False,
-                stdin=subprocess.DEVNULL,
+                input=input_data,
+                stdin=None if input_data is not None else subprocess.DEVNULL,
                 creationflags=flags,
                 check=False,
             )

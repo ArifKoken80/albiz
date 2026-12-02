@@ -37,7 +37,7 @@ class TestSelfCheck:
         assert states["app_root"] is CoverageState.COMPLETED
         assert states["media_writable"] is CoverageState.COMPLETED
         assert states["config"] is CoverageState.COMPLETED
-        assert states["rules"] is CoverageState.SKIPPED
+        assert states["rules"] is CoverageState.COMPLETED  # bundled rules compile
         # integrity is not implemented: must never be reported as passed
         assert states["integrity"] is CoverageState.UNSUPPORTED
         assert not report.ok

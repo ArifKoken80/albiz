@@ -5,12 +5,35 @@ from __future__ import annotations
 import sys
 
 from albiz.application.orchestrator import ModuleFactory
+from albiz.detection.rules import load_bundled
 from albiz.infra.config import Settings
+from albiz.infra.paths import detect_app_root
+from albiz.modules.filewalk import WalkLimits
+from albiz.modules.malware import MalwareAnalysisModule
 
 
 def default_module_registry(settings: Settings | None = None) -> dict[str, ModuleFactory]:
     settings = settings or Settings()
     registry: dict[str, ModuleFactory] = {}
+    scan = settings.scan
+    limits = WalkLimits(
+        max_depth=scan.max_dir_depth,
+        max_files=scan.max_files_per_scan,
+        max_file_bytes=scan.max_file_size_mb * 1024 * 1024,
+        max_total_bytes=scan.max_total_scan_mb * 1024 * 1024,
+    )
+    verifier = None
+    if sys.platform == "win32":
+        from albiz.platform.windows.signatures import WindowsSignatureVerifier
+
+        verifier = WindowsSignatureVerifier()
+    registry["malware"] = lambda: MalwareAnalysisModule(
+        load_bundled,
+        verifier,
+        limits=limits,
+        exclude_root=detect_app_root(),
+        yara_timeout_s=scan.yara_timeout_s,
+    )
     if sys.platform == "win32":
         from albiz.modules.defender import DefenderHealthModule
         from albiz.modules.inventory import InventoryModule

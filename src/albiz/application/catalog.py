@@ -46,7 +46,7 @@ MODULES: tuple[ModuleSpec, ...] = (
                implemented=True),
     ModuleSpec("malware", "Malware analysis", 6, AdminNeed.PARTIAL,
                "Protected system and other users' files can only be read when elevated.",
-               Impact.HIGH),
+               Impact.HIGH, implemented=True),
     ModuleSpec("process_audit", "Process audit", 7, AdminNeed.PARTIAL,
                "Paths and signatures of system/service processes need elevation.", Impact.LOW),
     ModuleSpec("startup_audit", "Startup & persistence", 7, AdminNeed.PARTIAL,

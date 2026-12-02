@@ -1,0 +1,3 @@
+# SHA-256 indicators bundled with ALBIZ: "<sha256> <name>".
+# Only a synthetic fixture for now (file content: "ALBIZ-SYNTHETIC-IOC-FIXTURE\n").
+0c59346b0eb02c618df8d32e9e138cb868b519e2bc0f377ab4fd10e57f741b56 ALBIZ.Synthetic.IOC.Fixture

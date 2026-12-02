@@ -8,8 +8,8 @@
 | 3 | Platform detection, Windows adapters, permission assessment | Done |
 | 4 | System inventory, scan orchestrator, progress page | Done |
 | 5 | Defender integration | Done |
-| 6 | Malware analysis (YARA-X, hashing, trusted rules) | Next |
-| 7 | Endpoint audits (process, startup, network, accounts, config) | |
+| 6 | Malware analysis (YARA-X, hashing, trusted rules) | Done |
+| 7 | Endpoint audits (process, startup, network, accounts, config) | Next |
 | 8 | Server profile | |
 | 9 | Risk & coverage engines | |
 | 10 | Reporting (JSON/HTML/PDF, integrity hash) | |

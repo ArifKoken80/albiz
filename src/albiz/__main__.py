@@ -37,6 +37,13 @@ def main(argv: list[str] | None = None) -> int:
         help="also run a Microsoft Defender quick scan (minutes, uses CPU)",
     )
     parser.add_argument(
+        "--scan-path",
+        action="append",
+        default=[],
+        metavar="DIR",
+        help="extra folder for malware analysis (repeatable)",
+    )
+    parser.add_argument(
         "--i-am-authorized",
         action="store_true",
         help="confirm you are authorized to assess this computer",
@@ -80,7 +87,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.scan:
         return _cli_scan(
-            ctx, args.scan, args.operator, args.i_am_authorized, args.defender_quick_scan
+            ctx,
+            args.scan,
+            args.operator,
+            args.i_am_authorized,
+            args.defender_quick_scan,
+            tuple(args.scan_path),
         )
 
     from albiz.ui.app import run_gui  # import Qt only when the GUI is requested
@@ -106,12 +118,13 @@ def _print_host_info(ctx: AppContext) -> None:
         print(f"  - {m.spec.title}: {m.reason}")
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 def _cli_scan(
-    ctx: AppContext, kind: str, operator: str, authorized: bool, defender_scan: bool = False
+    ctx: AppContext,
+    kind: str,
+    operator: str,
+    authorized: bool,
+    defender_scan: bool = False,
+    scan_paths: tuple[str, ...] = (),
 ) -> int:
     from albiz.application.catalog import profile_modules
     from albiz.application.orchestrator import ScanOrchestrator
@@ -131,6 +144,7 @@ def _cli_scan(
         max_workers=1 if server else ctx.settings.scan.max_workers,
         low_impact=server,
         defender_quick_scan=defender_scan,
+        scan_paths=scan_paths,
     )
     session = ScanSession(host=ctx.host, profile=profile, albiz_version=__version__)
     session = session.authorize(operator)
@@ -144,3 +158,7 @@ def _cli_scan(
         for f in r.findings:
             print(f"    FINDING {f.severity.value}/{f.confidence.value}: {f.title}")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -25,6 +25,10 @@ class ScanLimits(_Section):
     max_archive_total_mb: int = Field(default=500, ge=1, le=8192)
     process_timeout_s: int = Field(default=120, ge=5, le=3600)
     defender_scan_timeout_s: int = Field(default=3600, ge=60, le=14400)
+    max_files_per_scan: int = Field(default=20000, ge=100, le=1_000_000)
+    max_total_scan_mb: int = Field(default=4096, ge=64, le=1_048_576)
+    max_dir_depth: int = Field(default=8, ge=1, le=64)
+    yara_timeout_s: int = Field(default=30, ge=1, le=600)
     event_log_days: int = Field(default=7, ge=1, le=90)
 
 

@@ -41,6 +41,23 @@ def default_module_registry(settings: Settings | None = None) -> dict[str, Modul
         from albiz.platform.windows.inventory import WindowsInventoryProvider
 
         timeout = settings.scan.defender_scan_timeout_s
+        from albiz.modules.account_audit import AccountAuditModule
+        from albiz.modules.event_log import EventLogModule
+        from albiz.modules.network_audit import NetworkAuditModule
+        from albiz.modules.process_audit import ProcessAuditModule
+        from albiz.modules.security_config import SecurityConfigModule
+        from albiz.modules.startup_audit import StartupAuditModule
+        from albiz.platform.windows import endpoint as ep
+
+        days = scan.event_log_days
+        registry["process_audit"] = lambda: ProcessAuditModule(
+            ep.WindowsProcessProvider(), verifier
+        )
+        registry["startup_audit"] = lambda: StartupAuditModule(ep.WindowsStartupProvider())
+        registry["network_audit"] = lambda: NetworkAuditModule(ep.WindowsNetworkProvider())
+        registry["account_audit"] = lambda: AccountAuditModule(ep.WindowsAccountProvider())
+        registry["security_config"] = lambda: SecurityConfigModule(ep.WindowsConfigProvider())
+        registry["event_log"] = lambda: EventLogModule(ep.WindowsEventLogProvider(), days=days)
         registry["inventory"] = lambda: InventoryModule(WindowsInventoryProvider())
         registry["defender_health"] = lambda: DefenderHealthModule(
             WindowsDefenderProvider(), scan_timeout_s=timeout

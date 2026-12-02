@@ -159,6 +159,12 @@ class TestCatalog:
             "inventory",
             "defender_health",
             "malware",
+            "process_audit",
+            "startup_audit",
+            "network_audit",
+            "account_audit",
+            "security_config",
+            "event_log",
         }
 
     def test_profiles(self) -> None:

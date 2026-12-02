@@ -22,5 +22,7 @@ jobs:
       - run: uv run mypy src
       - run: uv run pytest -m "not admin" --cov=albiz --cov-report=term
       - name: Dependency audit
-        run: uvx pip-audit --strict --progress-spinner off -r <(uv export --no-hashes --no-dev --format requirements-txt)
+        run: |
+          uv export --no-hashes --no-dev --no-emit-project --format requirements-txt -o runtime-reqs.txt
+          uvx pip-audit --strict --progress-spinner off -r runtime-reqs.txt
         shell: bash

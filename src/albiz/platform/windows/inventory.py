@@ -10,7 +10,6 @@ from typing import Any
 
 import psutil
 
-from albiz.infra.errors import ComponentUnavailableError
 from albiz.modules.inventory import (
     DiskInfo,
     Partial,
@@ -18,6 +17,7 @@ from albiz.modules.inventory import (
     ServiceInfo,
     SoftwareInfo,
 )
+from albiz.platform.windows import wmi
 
 log = logging.getLogger("albiz.platform.windows.inventory")
 
@@ -129,42 +129,18 @@ class WindowsInventoryProvider:
         return Partial(items, total, denied)
 
     def security_products(self) -> list[SecurityProduct]:
-        try:
-            import pythoncom
-            import win32com.client
-        except ImportError as exc:
-            raise ComponentUnavailableError(f"pywin32 not available: {exc}") from exc
-        pythoncom.CoInitialize()  # worker threads need their own COM apartment
-        try:
-            return _query_av_products(win32com.client, pythoncom.com_error)
-        finally:
-            # All COM references are gone once _query_av_products returns, so
-            # uninitializing here cannot release live interfaces.
-            pythoncom.CoUninitialize()
-
-
-def _query_av_products(client: Any, com_error: type[Exception]) -> list[SecurityProduct]:
-    import gc
-
-    try:
-        svc = client.GetObject(r"winmgmts:\\.\root\SecurityCenter2")
-        rows = svc.ExecQuery(
-            "SELECT displayName, productState, pathToSignedProductExe FROM AntiVirusProduct"
+        rows = wmi.query(
+            r"root\SecurityCenter2",
+            "SELECT displayName, productState, pathToSignedProductExe FROM AntiVirusProduct",
         )
-        products = [
+        return [
             SecurityProduct(
-                name=str(r.displayName),
-                product_state=_int_or_none(r.productState),
-                path=str(r.pathToSignedProductExe or ""),
+                name=str(r.get("displayName") or ""),
+                product_state=_int_or_none(r.get("productState")),
+                path=str(r.get("pathToSignedProductExe") or ""),
             )
             for r in rows
         ]
-    except com_error as exc:
-        raise ComponentUnavailableError(f"SecurityCenter2 query failed: {exc}") from exc
-    finally:
-        svc = rows = None
-        gc.collect()  # drop COM wrappers before the apartment is torn down
-    return products
 
 
 def _values(key: Any) -> dict[str, object]:

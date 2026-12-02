@@ -195,6 +195,8 @@ class ScanProfile(DomainModel):
     module_ids: tuple[str, ...] = Field(min_length=1)
     max_workers: int = Field(default=2, ge=1, le=16)
     low_impact: bool = False
+    # High-resource actions need their own explicit opt-in, separate from authorization.
+    defender_quick_scan: bool = False
 
     @model_validator(mode="after")
     def _server_defaults(self) -> ScanProfile:

@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--operator", default="", help="operator name recorded with the scan")
     parser.add_argument(
+        "--defender-quick-scan",
+        action="store_true",
+        help="also run a Microsoft Defender quick scan (minutes, uses CPU)",
+    )
+    parser.add_argument(
         "--i-am-authorized",
         action="store_true",
         help="confirm you are authorized to assess this computer",
@@ -74,7 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         _print_host_info(ctx)
         return 0
     if args.scan:
-        return _cli_scan(ctx, args.scan, args.operator, args.i_am_authorized)
+        return _cli_scan(
+            ctx, args.scan, args.operator, args.i_am_authorized, args.defender_quick_scan
+        )
 
     from albiz.ui.app import run_gui  # import Qt only when the GUI is requested
 
@@ -103,7 +110,9 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-def _cli_scan(ctx: AppContext, kind: str, operator: str, authorized: bool) -> int:
+def _cli_scan(
+    ctx: AppContext, kind: str, operator: str, authorized: bool, defender_scan: bool = False
+) -> int:
     from albiz.application.catalog import profile_modules
     from albiz.application.orchestrator import ScanOrchestrator
     from albiz.application.registry import default_module_registry
@@ -121,10 +130,11 @@ def _cli_scan(ctx: AppContext, kind: str, operator: str, authorized: bool) -> in
         module_ids=profile_modules(ScanProfileKind(kind), role),
         max_workers=1 if server else ctx.settings.scan.max_workers,
         low_impact=server,
+        defender_quick_scan=defender_scan,
     )
     session = ScanSession(host=ctx.host, profile=profile, albiz_version=__version__)
     session = session.authorize(operator)
-    done = ScanOrchestrator(session, default_module_registry()).run(TaskContext())
+    done = ScanOrchestrator(session, default_module_registry(ctx.settings)).run(TaskContext())
     print(f"Session {done.session_id[:8]}: {done.state.value}")
     for r in done.results:
         print(f"[{r.module_id}] findings={len(r.findings)} evidence={len(r.evidence)}")

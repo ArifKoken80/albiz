@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Protocol, runtime_checkable
 
 from albiz.domain.enums import PrivilegeLevel
-from albiz.domain.models import HostInfo, ModuleResult
+from albiz.domain.models import HostInfo, ModuleResult, ScanProfile
 
 
 @runtime_checkable
@@ -31,6 +31,8 @@ class ScanContext(Protocol):
     def cancel(self) -> CancellationToken: ...
     @property
     def progress(self) -> ProgressSink: ...
+    @property
+    def profile(self) -> ScanProfile: ...
 
 
 class ScanModule(Protocol):

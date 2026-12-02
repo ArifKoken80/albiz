@@ -262,3 +262,24 @@ class TestNewScan:
         item = page.table.item(0, 0)
         item.setCheckState(Qt.CheckState.Unchecked)
         assert len(page.selected_modules()) == before - 1
+
+
+class TestDefenderOption:
+    def test_checkbox_follows_module_selection(self, qtbot: Any, tmp_path: Path) -> None:
+        from PySide6.QtCore import Qt
+
+        page = NewScanPage(make_ctx(tmp_path))
+        qtbot.addWidget(page)
+        assert page.defender_scan.isEnabled() and not page.defender_scan.isChecked()
+        page.defender_scan.setChecked(True)
+        assert "Defender quick scan: requested" in page.summary.text()
+        assert "impact: high" in page.summary.text()
+        assert page.build_profile().defender_quick_scan
+        page.profile_box.setCurrentIndex(2)  # Custom
+        row = next(
+            r for r in range(page.table.rowCount())
+            if page.table.item(r, 0).data(Qt.ItemDataRole.UserRole) == "defender_health"
+        )  # fmt: skip
+        page.table.item(row, 0).setCheckState(Qt.CheckState.Unchecked)
+        assert not page.defender_scan.isEnabled() and not page.defender_scan.isChecked()
+        assert not page.build_profile().defender_quick_scan

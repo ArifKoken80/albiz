@@ -79,7 +79,7 @@ class MainWindow(QMainWindow):
         self.dashboard = DashboardPage(ctx, runner)
         self.new_scan = NewScanPage(ctx)
         self.progress = ScanProgressPage(
-            runner, default_module_registry() if registry is None else registry
+            runner, default_module_registry(ctx.settings) if registry is None else registry
         )
         self.add_page("Dashboard", self.dashboard)
         self.add_page("New Scan", self.new_scan)

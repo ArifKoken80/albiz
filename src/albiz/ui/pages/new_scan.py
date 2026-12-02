@@ -86,6 +86,15 @@ class NewScanPage(Page):
         mode_row.addWidget(self.assisted)
         mode_row.addStretch(1)
         form.addRow("Mode", mode_row)
+        warn = (
+            " Not recommended on production servers during business hours."
+            if self.is_server
+            else ""
+        )
+        self.defender_scan = QCheckBox(
+            "Also run a Microsoft Defender quick scan (several minutes, uses CPU)." + warn
+        )
+        form.addRow("Defender scan", self.defender_scan)
         self.root.addLayout(form)
 
         self.table = QTableWidget(len(MODULES), 6)
@@ -122,6 +131,7 @@ class NewScanPage(Page):
         self.root.addWidget(self.result)
 
         self.profile_box.currentIndexChanged.connect(self._rebuild_plan)
+        self.defender_scan.toggled.connect(lambda _on: self._update_summary())
         self.table.itemChanged.connect(self._on_item_changed)
         self.operator.textChanged.connect(self._update_authorize_enabled)
         self.confirm.toggled.connect(self._update_authorize_enabled)
@@ -181,11 +191,19 @@ class NewScanPage(Page):
         self.table.horizontalHeader().setSectionResizeMode(
             _COL_ACCESS, QHeaderView.ResizeMode.Stretch
         )
+        self._sync_defender_option()
         self._update_summary()
 
     def _on_item_changed(self, _item: QTableWidgetItem) -> None:
+        self._sync_defender_option()
         self._update_summary()
         self._update_authorize_enabled()
+
+    def _sync_defender_option(self) -> None:
+        available = "defender_health" in self.selected_modules()
+        self.defender_scan.setEnabled(available)
+        if not available:
+            self.defender_scan.setChecked(False)
 
     def _update_summary(self) -> None:
         ids = self.selected_modules()
@@ -193,6 +211,8 @@ class NewScanPage(Page):
         elevated = self.ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR
         needs_admin = [s.title for s in specs if s.admin is not AdminNeed.NONE]
         worst = max((s.impact for s in specs), key=list(Impact).index, default=Impact.LOW)
+        if self.defender_scan.isChecked():
+            worst = Impact.HIGH
         not_ready = sum(not s.implemented for s in specs)
         lines = [
             f"Scope: {len(ids)} module(s). Mode: read-only — the host will not be modified.",
@@ -206,6 +226,11 @@ class NewScanPage(Page):
             ),
             "Remediation: disabled.",
         ]
+        if self.defender_scan.isChecked():
+            lines.append(
+                "Defender quick scan: requested. It runs through Defender's own command-line "
+                "tool and can be cancelled; ALBIZ never changes Defender settings."
+            )
         if not_ready:
             lines.append(
                 f"Note: {not_ready} selected module(s) are not implemented yet and will be "
@@ -231,6 +256,7 @@ class NewScanPage(Page):
             module_ids=self.selected_modules(),
             max_workers=1 if self.is_server else self.ctx.settings.scan.max_workers,
             low_impact=self.is_server,
+            defender_quick_scan=self.defender_scan.isChecked(),
         )
 
     def authorize(self) -> None:

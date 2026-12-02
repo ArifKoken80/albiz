@@ -23,6 +23,7 @@ from albiz.domain.models import (
     CoverageRecord,
     HostInfo,
     ModuleResult,
+    ScanProfile,
     ScanSession,
     utc_now,
 )
@@ -77,6 +78,7 @@ class ModuleContext:
     host: HostInfo
     cancel: CancellationToken
     progress: _Progress
+    profile: ScanProfile
 
 
 # ---------------------------------------------------------- orchestrator
@@ -153,7 +155,9 @@ class ScanOrchestrator:
                 ),
                 False,
             )
-        module_ctx = ModuleContext(self.session.host, ctx.cancel, _Progress(ctx, index, total))
+        module_ctx = ModuleContext(
+            self.session.host, ctx.cancel, _Progress(ctx, index, total), self.session.profile
+        )
         try:
             result = factory().run(module_ctx)
         except ScanCancelledError:

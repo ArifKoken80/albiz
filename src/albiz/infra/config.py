@@ -24,6 +24,7 @@ class ScanLimits(_Section):
     max_archive_depth: int = Field(default=2, ge=0, le=5)
     max_archive_total_mb: int = Field(default=500, ge=1, le=8192)
     process_timeout_s: int = Field(default=120, ge=5, le=3600)
+    defender_scan_timeout_s: int = Field(default=3600, ge=60, le=14400)
     event_log_days: int = Field(default=7, ge=1, le=90)
 
 

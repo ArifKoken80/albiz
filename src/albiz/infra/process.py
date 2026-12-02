@@ -4,14 +4,17 @@ Rules enforced here:
 * argument arrays only, never a shell;
 * executables must be on an allow-list of absolute paths under trusted
   system directories (prevents PATH hijacking from the USB or CWD);
-* every call has a timeout; output size is capped.
+* every call has a timeout; output size is capped;
+* long-running calls can be cancelled cooperatively (``run_cancellable``).
 """
 
 from __future__ import annotations
 
 import os
 import subprocess
-from collections.abc import Sequence
+import threading
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +22,7 @@ from albiz.infra.errors import (
     ComponentUnavailableError,
     ProcessExecutionError,
     ProcessTimeoutError,
+    ScanCancelledError,
 )
 
 MAX_OUTPUT_BYTES = 16 * 1024 * 1024
@@ -105,3 +109,84 @@ class SafeProcessRunner:
                 f"{tool} exited with {result.returncode}", result.returncode
             )
         return result
+
+    def run_cancellable(
+        self,
+        tool: str,
+        args: Sequence[str],
+        *,
+        timeout: float,
+        is_cancelled: Callable[[], bool],
+        on_cancel: Callable[[], None] | None = None,
+        poll_interval: float = 0.25,
+    ) -> ProcessResult:
+        """Run a long process, polling for cancellation.
+
+        On cancellation ``on_cancel`` runs first (e.g. ask the service to stop
+        its own work), then the child is terminated and ScanCancelledError is
+        raised. Output is drained by reader threads so pipes cannot deadlock.
+        """
+        if isinstance(args, str):
+            raise TypeError("args must be a sequence of strings, not a single string")
+        exe = self.resolve(tool)
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        try:
+            proc = subprocess.Popen(
+                [str(exe), *map(str, args)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                stdin=subprocess.DEVNULL,
+                shell=False,
+                creationflags=flags,
+            )
+        except OSError as exc:
+            raise ProcessExecutionError(f"failed to start {tool}: {exc}") from exc
+
+        chunks: dict[str, bytearray] = {"out": bytearray(), "err": bytearray()}
+
+        def drain(stream: object, key: str) -> None:
+            for block in iter(lambda: stream.read(65536), b""):  # type: ignore[attr-defined]
+                if len(chunks[key]) < MAX_OUTPUT_BYTES:
+                    chunks[key].extend(block)
+
+        readers = [
+            threading.Thread(target=drain, args=(proc.stdout, "out"), daemon=True),
+            threading.Thread(target=drain, args=(proc.stderr, "err"), daemon=True),
+        ]
+        for r in readers:
+            r.start()
+
+        deadline = time.monotonic() + timeout
+        try:
+            while True:
+                try:
+                    proc.wait(timeout=poll_interval)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if is_cancelled():
+                    if on_cancel is not None:
+                        on_cancel()
+                    self._stop(proc)
+                    raise ScanCancelledError(f"{tool} cancelled by operator")
+                if time.monotonic() > deadline:
+                    self._stop(proc)
+                    raise ProcessTimeoutError(f"{tool} timed out after {timeout}s")
+        finally:
+            for r in readers:
+                r.join(timeout=5)
+
+        return ProcessResult(
+            proc.returncode,
+            bytes(chunks["out"][:MAX_OUTPUT_BYTES]).decode("utf-8", errors="replace"),
+            bytes(chunks["err"][:MAX_OUTPUT_BYTES]).decode("utf-8", errors="replace"),
+        )
+
+    @staticmethod
+    def _stop(proc: subprocess.Popen[bytes]) -> None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=10)

@@ -55,6 +55,8 @@ def summarize(session: ScanSession) -> ScanSummary:
         f.kind is FindingKind.SUSPICIOUS_INDICATOR for f in findings
     ):
         verdict = AssessmentVerdict.SUSPICIOUS_INDICATORS
+    elif any(f.category == "detection_engine_outdated" for f in findings):
+        verdict = AssessmentVerdict.ENGINE_OUTDATED
     elif session.state is not SessionState.COMPLETED or completed < len(coverage):
         verdict = AssessmentVerdict.SCAN_INCOMPLETE
     elif states.get(CoverageState.ERROR):

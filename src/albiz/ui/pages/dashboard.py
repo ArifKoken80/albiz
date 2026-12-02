@@ -6,8 +6,6 @@ Every card states where its value comes from. Values that ALBIZ cannot know yet
 
 from __future__ import annotations
 
-import platform
-import socket
 from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
@@ -25,9 +23,9 @@ from PySide6.QtWidgets import (
 )
 
 from albiz import __version__
+from albiz.application.context import AppContext
 from albiz.application.self_check import SelfCheckReport, SelfCheckTask
-from albiz.domain.enums import CoverageState
-from albiz.infra.paths import AppPaths
+from albiz.domain.enums import CoverageState, ElevationType, SupportStatus
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
@@ -47,6 +45,9 @@ STATE_COLORS = {
 class DashboardState:
     hostname: str
     os_label: str
+    host_note: str = ""
+    os_note: str = ""
+    os_color: str | None = None
     last_scan: str | None = None
     assessment: str | None = None
     critical: int | None = None
@@ -55,28 +56,46 @@ class DashboardState:
     rule_version: str | None = None
 
 
-def preliminary_state() -> DashboardState:
-    """Stdlib-only host identity until the Windows platform adapter lands (Phase 3)."""
+SUPPORT_COLORS = {
+    SupportStatus.SUPPORTED: None,
+    SupportStatus.ENDING_SOON: COLORS["medium"],
+    SupportStatus.OUT_OF_SUPPORT: COLORS["critical"],
+    SupportStatus.UNKNOWN: COLORS["muted"],
+}
+
+
+def state_from_context(ctx: AppContext) -> DashboardState:
+    h = ctx.host
+    lc = ctx.compatibility.lifecycle
+    role = "Domain controller" if h.is_domain_controller else h.role.value.capitalize()
+    privilege = {
+        ElevationType.FULL: "elevated",
+        ElevationType.LIMITED: "admin, not elevated",
+    }.get(h.elevation, "standard user")
+    version = " ".join(p for p in (h.display_version, f"build {h.os_build}") if p)
     return DashboardState(
-        hostname=socket.gethostname(),
-        os_label=f"{platform.system()} {platform.release()} ({platform.version()})",
+        hostname=h.hostname,
+        host_note=f"{role} · {h.architecture} · {privilege}",
+        os_label=h.os_name,
+        os_note=f"{version} · {lc.explanation}",
+        os_color=SUPPORT_COLORS[lc.status],
     )
 
 
 class DashboardPage(Page):
     page_id = "dashboard"
 
-    def __init__(self, paths: AppPaths, runner: TaskRunner, parent: QWidget | None = None):
+    def __init__(self, ctx: AppContext, runner: TaskRunner, parent: QWidget | None = None):
         super().__init__("Dashboard", "Overview of this host and the latest assessment.", parent)
-        self._paths = paths
+        self._paths = ctx.paths
         self._runner = runner
         self._worker: TaskWorker | None = None
 
         grid = QGridLayout()
         grid.setSpacing(12)
         self.cards = {
-            "host": Card("Host", note="Preliminary (platform adapter: Phase 3)"),
-            "os": Card("Operating system", note="Preliminary (platform adapter: Phase 3)"),
+            "host": Card("Host"),
+            "os": Card("Operating system"),
             "last_scan": Card("Last scan"),
             "assessment": Card("Overall assessment"),
             "critical": Card("Critical findings"),
@@ -117,14 +136,14 @@ class DashboardPage(Page):
 
         self.check_btn.clicked.connect(self.start_self_check)
         self.cancel_btn.clicked.connect(self.cancel_self_check)
-        self.apply_state(preliminary_state())
+        self.apply_state(state_from_context(ctx))
 
     # ---------------------------------------------------------------- state
 
     def apply_state(self, s: DashboardState) -> None:
         c = self.cards
-        c["host"].set(s.hostname)
-        c["os"].set(s.os_label)
+        c["host"].set(s.hostname, s.host_note)
+        c["os"].set(s.os_label, s.os_note, s.os_color)
         c["last_scan"].set(s.last_scan or "No scan yet", "" if s.last_scan else "Run an assessment")
         c["assessment"].set(
             s.assessment or "Not assessed",

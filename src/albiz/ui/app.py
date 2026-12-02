@@ -7,15 +7,14 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from albiz import PRODUCT_NAME, __version__
-from albiz.infra.config import Settings
-from albiz.infra.paths import AppPaths
+from albiz.application.context import AppContext
 from albiz.ui.logo import app_icon
 from albiz.ui.main_window import MainWindow
 from albiz.ui.theme import STYLESHEET
 from albiz.ui.workers import TaskRunner
 
 
-def run_gui(paths: AppPaths, settings: Settings) -> int:
+def run_gui(ctx: AppContext) -> int:
     existing = QApplication.instance()
     app = existing if isinstance(existing, QApplication) else QApplication(sys.argv)
     app.setApplicationName(PRODUCT_NAME)
@@ -23,7 +22,7 @@ def run_gui(paths: AppPaths, settings: Settings) -> int:
     app.setWindowIcon(app_icon())
     app.setStyle("Fusion")
     app.setStyleSheet(STYLESHEET)
-    runner = TaskRunner(max_threads=settings.scan.max_workers)
-    window = MainWindow(paths, runner)
+    runner = TaskRunner(max_threads=ctx.settings.scan.max_workers)
+    window = MainWindow(ctx, runner)
     window.show()
     return app.exec()

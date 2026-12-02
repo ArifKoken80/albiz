@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-02",
+  "source": "Microsoft Lifecycle Policy (learn.microsoft.com/lifecycle). Reviewed manually; verify before each release. Will be shipped in the signed intelligence package from Phase 12.",
+  "ending_soon_days": 180,
+  "entries": [
+    {"id": "win11-25h2-consumer", "product": "Windows 11 25H2", "role": "workstation", "build": 26200, "channel": "consumer", "end": "2027-10-12"},
+    {"id": "win11-25h2-enterprise", "product": "Windows 11 25H2", "role": "workstation", "build": 26200, "channel": "enterprise", "end": "2028-10-10"},
+    {"id": "win11-24h2-consumer", "product": "Windows 11 24H2", "role": "workstation", "build": 26100, "channel": "consumer", "end": "2026-10-13"},
+    {"id": "win11-24h2-enterprise", "product": "Windows 11 24H2", "role": "workstation", "build": 26100, "channel": "enterprise", "end": "2027-10-12"},
+    {"id": "win11-ltsc-2024", "product": "Windows 11 Enterprise LTSC 2024", "role": "workstation", "build": 26100, "channel": "ltsc", "end": "2029-10-09"},
+    {"id": "win11-iot-ltsc-2024", "product": "Windows 11 IoT Enterprise LTSC 2024", "role": "workstation", "build": 26100, "channel": "iot_ltsc", "end": "2034-10-10"},
+    {"id": "win11-23h2-consumer", "product": "Windows 11 23H2", "role": "workstation", "build": 22631, "channel": "consumer", "end": "2025-11-11"},
+    {"id": "win11-23h2-enterprise", "product": "Windows 11 23H2", "role": "workstation", "build": 22631, "channel": "enterprise", "end": "2026-11-10"},
+    {"id": "win11-22h2-consumer", "product": "Windows 11 22H2", "role": "workstation", "build": 22621, "channel": "consumer", "end": "2024-10-08"},
+    {"id": "win11-22h2-enterprise", "product": "Windows 11 22H2", "role": "workstation", "build": 22621, "channel": "enterprise", "end": "2025-10-14"},
+    {"id": "win11-21h2", "product": "Windows 11 21H2", "role": "workstation", "build": 22000, "channel": "any", "end": "2024-10-08"},
+    {"id": "win10-22h2", "product": "Windows 10 22H2", "role": "workstation", "build": 19045, "channel": "any", "end": "2025-10-14", "note": "Extended Security Updates (ESU) may apply; ALBIZ cannot yet verify ESU enrollment."},
+    {"id": "win10-ltsc-2021", "product": "Windows 10 Enterprise LTSC 2021", "role": "workstation", "build": 19044, "channel": "ltsc", "end": "2027-01-12"},
+    {"id": "win10-iot-ltsc-2021", "product": "Windows 10 IoT Enterprise LTSC 2021", "role": "workstation", "build": 19044, "channel": "iot_ltsc", "end": "2032-01-13"},
+    {"id": "win10-ltsc-2019", "product": "Windows 10 Enterprise LTSC 2019", "role": "workstation", "build": 17763, "channel": "ltsc", "end": "2029-01-09"},
+    {"id": "win10-iot-ltsc-2019", "product": "Windows 10 IoT Enterprise LTSC 2019", "role": "workstation", "build": 17763, "channel": "iot_ltsc", "end": "2029-01-09"},
+    {"id": "win10-ltsb-2016", "product": "Windows 10 Enterprise LTSB 2016", "role": "workstation", "build": 14393, "channel": "ltsc", "end": "2026-10-13"},
+    {"id": "server-2025", "product": "Windows Server 2025", "role": "server", "build": 26100, "channel": "any", "end": "2034-11-14"},
+    {"id": "server-2022", "product": "Windows Server 2022", "role": "server", "build": 20348, "channel": "any", "end": "2031-10-14"},
+    {"id": "server-2019", "product": "Windows Server 2019", "role": "server", "build": 17763, "channel": "any", "end": "2029-01-09"},
+    {"id": "server-2016", "product": "Windows Server 2016", "role": "server", "build": 14393, "channel": "any", "end": "2027-01-12"},
+    {"id": "server-2012r2", "product": "Windows Server 2012 R2", "role": "server", "build": 9600, "channel": "any", "end": "2023-10-10", "note": "ESU may apply; not supported by ALBIZ."}
+  ]
+}

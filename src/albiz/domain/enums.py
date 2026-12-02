@@ -95,6 +95,22 @@ class PrivilegeLevel(StrEnum):
     ADMINISTRATOR = "administrator"
 
 
+class ElevationType(StrEnum):
+    """Windows token elevation. LIMITED = administrator account running without elevation."""
+
+    FULL = "full"  # elevated administrator
+    LIMITED = "limited"  # admin group member, UAC-filtered token
+    DEFAULT = "default"  # standard user, or UAC disabled
+    UNKNOWN = "unknown"
+
+
+class SupportStatus(StrEnum):
+    SUPPORTED = "supported"
+    ENDING_SOON = "ending_soon"
+    OUT_OF_SUPPORT = "out_of_support"
+    UNKNOWN = "unknown"
+
+
 class SessionState(StrEnum):
     PLANNED = "planned"
     AUTHORIZED = "authorized"

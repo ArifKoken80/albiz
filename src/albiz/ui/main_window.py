@@ -16,16 +16,18 @@ from PySide6.QtWidgets import (
 )
 
 from albiz import PRODUCT_NAME, TAGLINE, __version__
-from albiz.infra.paths import AppPaths
+from albiz.application.context import AppContext
+from albiz.domain.enums import PrivilegeLevel
 from albiz.ui.logo import app_icon, shield_pixmap
 from albiz.ui.pages.dashboard import DashboardPage
+from albiz.ui.pages.new_scan import NewScanPage
 from albiz.ui.pages.placeholder import PlaceholderPage
+from albiz.ui.pages.settings_page import SettingsPage
 from albiz.ui.widgets import Page
 from albiz.ui.workers import TaskRunner
 
 # (page_id, nav label, purpose, planned phase)
 PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
-    ("new_scan", "New Scan", "Choose profile, scope and mode, then authorize the scan.", 3),
     ("progress", "Scan Progress", "Live module progress with cancellation.", 4),
     ("findings", "Security Findings", "All findings with severity and confidence.", 9),
     ("finding_details", "Finding Details", "Evidence, explanation and provenance.", 9),
@@ -34,12 +36,11 @@ PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
     ("history", "Scan History", "Previous assessments on this media.", 10),
     ("reports", "Reports", "JSON, HTML and PDF reports with integrity hashes.", 10),
     ("updates", "Update Center", "Signed rule and intelligence packages.", 12),
-    ("settings", "Settings", "Scan limits, report destination and privacy options.", 3),
 )
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, paths: AppPaths, runner: TaskRunner) -> None:
+    def __init__(self, ctx: AppContext, runner: TaskRunner) -> None:
         super().__init__()
         self.runner = runner
         self.setWindowTitle(f"{PRODUCT_NAME} — Portable Endpoint Security")
@@ -62,14 +63,21 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
-        self.add_page("Dashboard", DashboardPage(paths, runner))
+        self.add_page("Dashboard", DashboardPage(ctx, runner))
+        self.add_page("New Scan", NewScanPage(ctx))
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
+        self.add_page("Settings", SettingsPage(ctx))
         self.add_page("About ALBIZ", _about_page())
 
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
-        self.statusBar().showMessage(f"{PRODUCT_NAME} {__version__} · Read-only · No scan active")
+        rights = (
+            "Elevated" if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR else "Not elevated"
+        )
+        self.statusBar().showMessage(
+            f"{PRODUCT_NAME} {__version__} · Read-only · {rights} · No scan active"
+        )
 
     def _build_sidebar(self) -> QWidget:
         side = QWidget()

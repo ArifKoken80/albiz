@@ -18,6 +18,7 @@ from albiz.domain.enums import (
     AssessmentVerdict,
     Confidence,
     CoverageState,
+    ElevationType,
     FindingKind,
     FindingStatus,
     PrivilegeLevel,
@@ -62,9 +63,18 @@ class HostInfo(DomainModel):
     architecture: str
     role: TargetRole
     privilege: PrivilegeLevel
+    edition: str = ""  # e.g. "Professional", "EnterpriseS", "ServerStandard"
+    display_version: str = ""  # e.g. "25H2"
+    installation_type: str = ""  # "Client", "Server", "Server Core"
+    is_domain_controller: bool = False
+    elevation: ElevationType = ElevationType.UNKNOWN
     collected_at: datetime = Field(default_factory=utc_now)
 
     _aware = field_validator("collected_at")(_require_aware)
+
+    @property
+    def is_server_core(self) -> bool:
+        return self.installation_type.lower() == "server core"
 
 
 # ----------------------------------------------------------------------- evidence

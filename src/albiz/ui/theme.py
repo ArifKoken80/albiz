@@ -46,6 +46,25 @@ QPushButton {{
 QPushButton:hover {{ border-color: {accent_dim}; }}
 QPushButton:disabled {{ color: {muted}; }}
 QPushButton#primary {{ background: {accent_dim}; border-color: {accent}; }}
+QPushButton#primary:disabled {{ background: {panel_alt}; border-color: {border}; color: {muted}; }}
+QLineEdit, QComboBox {{
+    background: {panel_alt}; border: 1px solid {border}; border-radius: 6px;
+    padding: 6px 10px; selection-background-color: {accent_dim};
+}}
+QLineEdit:focus, QComboBox:focus {{ border-color: {accent}; }}
+QComboBox::drop-down {{ border: none; width: 24px; }}
+QComboBox QAbstractItemView {{
+    background: {panel_alt}; border: 1px solid {border};
+    selection-background-color: {accent_dim}; outline: none;
+}}
+QCheckBox::indicator, QRadioButton::indicator, QTableWidget::indicator {{
+    width: 14px; height: 14px; border: 1px solid {muted}; background: {panel_alt};
+}}
+QCheckBox::indicator, QTableWidget::indicator {{ border-radius: 3px; }}
+QRadioButton::indicator {{ border-radius: 7px; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked,
+QTableWidget::indicator:checked {{ background: {accent}; border-color: {accent}; }}
+QRadioButton:disabled, QCheckBox:disabled {{ color: {muted}; }}
 QProgressBar {{
     background: {panel_alt}; border: 1px solid {border}; border-radius: 4px; height: 8px;
     text-align: center;

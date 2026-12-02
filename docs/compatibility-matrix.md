@@ -2,12 +2,13 @@
 
 **Status: planned. Nothing below is verified yet.** Each row becomes "verified"
 only after tests on an isolated VM of that platform are executed and recorded.
-Lifecycle dates as of December 2026; v1 will ship them as signed intelligence
-data rather than hard-coded values.
+Lifecycle dates as of December 2026 live in `src/albiz/data/lifecycle.json`
+(evaluated at runtime, see [platform-detection.md](platform-detection.md)); they
+will move into the signed intelligence package in Phase 12.
 
 | Platform | Microsoft lifecycle | ALBIZ v1 plan | Verified |
 |---|---|---|---|
-| Windows 11 25H2 | Supported | Primary target | No |
+| Windows 11 25H2 | Supported | Primary target | Detection verified on dev host (Pro); no VM yet |
 | Windows 11 24H2 | Home/Pro ended Oct 2026; Ent/Edu supported | Supported; flag Home/Pro as out of support | No |
 | Windows 10 22H2 | Mainstream ended 14 Oct 2025; consumer ESU ended Oct 2026; commercial ESU ongoing | Scannable; always reports "unsupported OS" unless ESU detected | No |
 | Windows 10 Enterprise LTSC 2019 / 2021 | Jan 2029 / Jan 2027 | Supported | No |

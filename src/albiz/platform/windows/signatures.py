@@ -20,6 +20,9 @@ BATCH_SIZE = 200
 
 _SCRIPT = r"""
 $ErrorActionPreference = 'Stop'
+# A parent PowerShell 7 leaks its PSModulePath; Windows PowerShell must load its own modules.
+$env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+Import-Module Microsoft.PowerShell.Security
 $in = [Console]::In.ReadToEnd()
 $paths = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($in.Trim())) | ConvertFrom-Json
 $out = foreach ($p in @($paths)) {
@@ -28,7 +31,9 @@ $out = foreach ($p in @($paths)) {
     $subj = $null; if ($s.SignerCertificate) { $subj = $s.SignerCertificate.Subject }
     [pscustomobject]@{ p = $p; s = [string]$s.Status; t = [string]$s.SignatureType; n = $subj }
   } catch {
-    [pscustomobject]@{ p = $p; s = 'Error'; t = ''; n = $_.Exception.GetType().Name }
+    $m = $_.Exception.GetType().Name + ': ' + $_.Exception.Message
+    $m = $m.Substring(0, [Math]::Min(300, $m.Length))
+    [pscustomobject]@{ p = $p; s = 'Error'; t = ''; n = $m }
   }
 }
 $json = ConvertTo-Json -InputObject @($out) -Compress -Depth 3
@@ -41,7 +46,7 @@ class SignatureInfo:
     path: str
     status: str  # Valid, NotSigned, HashMismatch, NotTrusted, UnknownError, Error, ...
     signature_type: str  # Authenticode, Catalog, None
-    signer: str | None
+    signer: str | None  # certificate subject, or the error detail when status is "Error"
 
 
 class WindowsSignatureVerifier:

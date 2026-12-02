@@ -3,13 +3,15 @@
 **Portable Endpoint Security & Threat Assessment Platform**
 *Inspect. Detect. Defend.*
 
-> **Status: early development (Phase 1 — Foundation).** ALBIZ is **not** production-ready.
+> **Status: early development (Phase 2 — Desktop shell).** ALBIZ is **not** production-ready.
 > No scanning capability exists yet. Do not rely on it to assess real systems.
 
 ALBIZ is a defensive, USB-portable security assessment tool for authorized Windows
 workstations and servers. It orchestrates established engines (Microsoft Defender,
 YARA-X) and Windows system interfaces, and produces explainable, evidence-backed
 findings with explicit scan coverage.
+
+![ALBIZ dashboard (Phase 2)](docs/screenshots/dashboard-phase2.png)
 
 ## Principles
 
@@ -44,7 +46,8 @@ uv sync
 uv run pytest
 uv run ruff check .
 uv run mypy src
-uv run albiz        # bootstrap only for now
+uv run albiz                # desktop application
+uv run albiz --self-check   # headless startup self-check
 ```
 
 Tests never use real malware samples; only synthetic fixtures.

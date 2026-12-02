@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.spec.bak
+# Runtime output (portable layout)
+reports/
+logs/
+cache/
+*.db
+# Never commit keys
+*.pem
+*.key
+keys/

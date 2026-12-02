@@ -1,0 +1,20 @@
+# Roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Environment & planning | Done |
+| 1 | Foundation: structure, domain models, config, logging, errors, safe process runner, tests | Done |
+| 2 | PySide6 shell, navigation, dashboard, worker/cancellation infra | Next |
+| 3 | Platform detection, Windows adapters, permission assessment | |
+| 4 | System inventory | |
+| 5 | Defender integration | |
+| 6 | Malware analysis (YARA-X, hashing, trusted rules) | |
+| 7 | Endpoint audits (process, startup, network, accounts, config) | |
+| 8 | Server profile | |
+| 9 | Risk & coverage engines | |
+| 10 | Reporting (JSON/HTML/PDF, integrity hash) | |
+| 11 | Assisted remediation | |
+| 12 | Signed hybrid updates | |
+| 13 | Portable packaging | |
+| 14 | Security & quality review | |
+| 15 | Release | |

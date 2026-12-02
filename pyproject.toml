@@ -1,0 +1,63 @@
+[project]
+name = "albiz"
+version = "0.1.0.dev0"
+description = "ALBIZ - Portable Endpoint Security & Threat Assessment Platform"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "pydantic>=2.9,<3",
+]
+
+[project.optional-dependencies]
+# Added in later phases; kept here so the dependency plan is visible.
+# gui = ["PySide6>=6.12,<6.13"]
+# windows = ["pywin32>=312", "psutil>=7,<8"]
+# detection = ["yara-x>=1.25,<2"]
+# storage = ["SQLAlchemy>=2.0,<3"]
+# reporting = ["jinja2>=3.1,<4"]
+# updates = ["cryptography>=44"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[project.scripts]
+albiz = "albiz.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/albiz"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PTH"]
+ignore = ["S603"]  # subprocess use is centralized and reviewed in infra/process.py
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "windows: requires a real Windows host (integration)",
+    "admin: requires administrator privileges",
+]

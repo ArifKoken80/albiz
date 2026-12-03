@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from albiz import PRODUCT_NAME, TAGLINE, __version__
 from albiz.application.context import AppContext
@@ -48,6 +49,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="confirm you are authorized to assess this computer",
     )
+    parser.add_argument(
+        "--no-report", action="store_true", help="do not save a report after --scan"
+    )
+    parser.add_argument(
+        "--verify-report", metavar="DIR", help="check a report folder against its SHA256SUMS"
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     args = parser.parse_args(argv)
 
@@ -85,6 +92,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.host_info:
         _print_host_info(ctx)
         return 0
+    if args.verify_report:
+        return _verify(Path(args.verify_report))
     if args.scan:
         return _cli_scan(
             ctx,
@@ -93,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
             args.i_am_authorized,
             args.defender_quick_scan,
             tuple(args.scan_path),
+            not args.no_report,
         )
 
     from albiz.ui.app import run_gui  # import Qt only when the GUI is requested
@@ -125,6 +135,7 @@ def _cli_scan(
     authorized: bool,
     defender_scan: bool = False,
     scan_paths: tuple[str, ...] = (),
+    save_report: bool = True,
 ) -> int:
     from albiz.application.catalog import profile_modules
     from albiz.application.orchestrator import ScanOrchestrator
@@ -158,6 +169,18 @@ def _cli_scan(
         f"coverage {risk.coverage_percent:.0f}% | confidence {risk.confidence.value}"
     )
     print(risk.explanation)
+    if save_report:
+        from albiz.reporting.history import ScanHistory
+        from albiz.reporting.writer import write_bundle
+
+        try:
+            bundle = write_bundle(done, ctx.report_dir)
+            ScanHistory(ctx.report_dir).record(bundle.data, bundle.folder)
+            print(f"Report: {bundle.folder}")
+            for note in bundle.notes:
+                print(f"  note: {note}")
+        except OSError as exc:
+            print(f"Report not saved (media not writable?): {exc}", file=sys.stderr)
     for r in done.results:
         print(f"[{r.module_id}] findings={len(r.findings)} evidence={len(r.evidence)}")
         for c in r.coverage:
@@ -166,6 +189,21 @@ def _cli_scan(
         for f in r.findings:
             print(f"    FINDING {f.severity.value}/{f.confidence.value}: {f.title}")
     return 0
+
+
+def _verify(folder: Path) -> int:
+    from albiz.reporting.writer import verify_bundle
+
+    try:
+        result = verify_bundle(folder)
+    except FileNotFoundError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    for name, status in sorted(result.items()):
+        print(f"{status:10} {name}")
+    bad = [n for n, st in result.items() if st != "ok"]
+    print("Integrity OK" if not bad else f"Integrity FAILED: {len(bad)} problem(s)")
+    return 0 if not bad else 1
 
 
 if __name__ == "__main__":

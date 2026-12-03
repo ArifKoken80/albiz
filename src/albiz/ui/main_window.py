@@ -25,8 +25,11 @@ from albiz.domain.enums import PrivilegeLevel
 from albiz.domain.models import ScanSession
 from albiz.ui.logo import app_icon, shield_pixmap
 from albiz.ui.pages.dashboard import DashboardPage
+from albiz.ui.pages.findings import FindingsPage
 from albiz.ui.pages.new_scan import NewScanPage
 from albiz.ui.pages.placeholder import PlaceholderPage
+from albiz.ui.pages.reports import ReportsPage
+from albiz.ui.pages.risk import RiskPage
 from albiz.ui.pages.scan_progress import ScanProgressPage
 from albiz.ui.pages.settings_page import SettingsPage
 from albiz.ui.widgets import Page
@@ -34,12 +37,7 @@ from albiz.ui.workers import TaskRunner
 
 # (page_id, nav label, purpose, planned phase)
 PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
-    ("findings", "Security Findings", "All findings with severity and confidence.", 9),
-    ("finding_details", "Finding Details", "Evidence, explanation and provenance.", 9),
-    ("risk", "Risk Overview", "Explainable risk score and contributing factors.", 9),
     ("remediation", "Remediation Center", "Review and approve corrective actions.", 11),
-    ("history", "Scan History", "Previous assessments on this media.", 10),
-    ("reports", "Reports", "JSON, HTML and PDF reports with integrity hashes.", 10),
     ("updates", "Update Center", "Signed rule and intelligence packages.", 12),
 )
 
@@ -50,6 +48,7 @@ class MainWindow(QMainWindow):
         ctx: AppContext,
         runner: TaskRunner,
         registry: Mapping[str, ModuleFactory] | None = None,
+        auto_report: bool = True,
     ) -> None:
         super().__init__()
         self.runner = runner
@@ -57,6 +56,7 @@ class MainWindow(QMainWindow):
             "Elevated" if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR else "Not elevated"
         )
         self.setWindowTitle(f"{PRODUCT_NAME} — Portable Endpoint Security")
+        self.auto_report = auto_report
         self.setWindowIcon(app_icon())
         self.resize(1280, 800)
         self.setMinimumSize(1000, 640)
@@ -83,7 +83,13 @@ class MainWindow(QMainWindow):
         )
         self.add_page("Dashboard", self.dashboard)
         self.add_page("New Scan", self.new_scan)
+        self.findings = FindingsPage()
+        self.risk = RiskPage()
+        self.reports = ReportsPage(ctx.report_dir)
         self.add_page("Scan Progress", self.progress)
+        self.add_page("Security Findings", self.findings)
+        self.add_page("Risk Overview", self.risk)
+        self.add_page("Reports & History", self.reports)
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
         self.add_page("Settings", SettingsPage(ctx))
@@ -110,7 +116,12 @@ class MainWindow(QMainWindow):
 
     def _on_scan_finished(self, session: ScanSession) -> None:
         self.dashboard.apply_scan(session)
-        self._set_status(f"Last scan {session.session_id[:8]}: {session.state.value}")
+        self.findings.apply_scan(session)
+        self.risk.apply_scan(session)
+        # the report goes to the ALBIZ media (never the host); failure is shown, not fatal
+        bundle = self.reports.save(session) if self.auto_report else None
+        saved = f" · report {bundle.folder.name}" if bundle else ""
+        self._set_status(f"Last scan {session.session_id[:8]}: {session.state.value}{saved}")
 
     def _build_sidebar(self) -> QWidget:
         side = QWidget()

@@ -1,0 +1,159 @@
+"""Reports & History page: saved assessments on this ALBIZ media."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QColor, QDesktopServices
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QWidget,
+)
+
+from albiz.domain.models import ScanSession
+from albiz.reporting.history import HistoryEntry, ScanHistory
+from albiz.reporting.writer import ReportBundle, verify_bundle, write_bundle
+from albiz.ui.theme import COLORS
+from albiz.ui.widgets import Page
+
+log = logging.getLogger("albiz.ui.reports")
+
+
+class ReportsPage(Page):
+    page_id = "reports"
+
+    def __init__(self, reports_dir: Path, parent: QWidget | None = None):
+        super().__init__(
+            "Reports & History",
+            f"Reports are saved on the ALBIZ media in {reports_dir}. Each has "
+            "JSON, HTML and PDF versions and a SHA256SUMS integrity file.",
+            parent,
+        )
+        self.reports_dir = reports_dir
+        self.history = ScanHistory(reports_dir)
+        bar = QHBoxLayout()
+        self.open_html = QPushButton("Open HTML report")
+        self.open_folder = QPushButton("Open folder")
+        self.verify = QPushButton("Verify integrity")
+        self.refresh_btn = QPushButton("Rebuild index")
+        for b in (self.open_html, self.open_folder, self.verify, self.refresh_btn):
+            bar.addWidget(b)
+        bar.addStretch(1)
+        self.root.addLayout(bar)
+        self.status = QLabel("")
+        self.status.setWordWrap(True)
+        self.root.addWidget(self.status)
+        self.table = QTableWidget(0, 8)
+        self.table.setHorizontalHeaderLabels(
+            ["Date", "Host", "Profile", "State", "Verdict", "Risk", "Coverage", "Findings"]
+        )
+        self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.root.addWidget(self.table, 1)
+        self._entries: list[HistoryEntry] = []
+        self.open_html.clicked.connect(lambda: self._open("report.html"))
+        self.open_folder.clicked.connect(lambda: self._open(""))
+        self.verify.clicked.connect(self.verify_selected)
+        self.refresh_btn.clicked.connect(self.rebuild)
+        self.refresh()
+
+    # ------------------------------------------------------------- data
+
+    def save(self, session: ScanSession) -> ReportBundle | None:
+        try:
+            bundle = write_bundle(session, self.reports_dir)
+            self.history.record(bundle.data, bundle.folder)
+        except OSError as exc:
+            log.warning("report not saved: %s", exc)
+            self._say(f"Report could not be saved (is the media read-only?): {exc}", bad=True)
+            return None
+        note = f" ({'; '.join(bundle.notes)})" if bundle.notes else ""
+        self._say(f"Report saved: {bundle.folder.name}{note}")
+        self.refresh()
+        return bundle
+
+    def refresh(self) -> None:
+        try:
+            self._entries = self.history.list()
+        except Exception as exc:  # corrupted index: rebuildable, never fatal
+            log.warning("history unavailable: %s", exc)
+            self._entries = []
+        self.table.setRowCount(len(self._entries))
+        for row, h in enumerate(self._entries):
+            for col, text in enumerate(
+                (
+                    h.created_at[:19].replace("T", " "),
+                    h.hostname,
+                    h.profile,
+                    h.state,
+                    h.verdict,
+                    f"{h.risk_score:.0f}",
+                    f"{h.coverage:.0f}%",
+                    str(h.findings),
+                )
+            ):
+                self.table.setItem(row, col, QTableWidgetItem(text))
+        self.table.resizeColumnsToContents()
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        if self._entries:
+            self.table.selectRow(0)
+
+    def rebuild(self) -> None:
+        if self.history.path.is_file():
+            self.history.path.unlink()
+        n = self.history.rebuild()
+        self._say(f"Index rebuilt from {n} report folder(s).")
+        self.refresh()
+
+    def selected_folder(self) -> Path | None:
+        rows = {i.row() for i in self.table.selectedItems()}
+        if not rows:
+            return None
+        return self.reports_dir / self._entries[min(rows)].report_dir
+
+    def verify_selected(self) -> dict[str, str] | None:
+        folder = self.selected_folder()
+        if folder is None:
+            self._say("Select a report first.", bad=True)
+            return None
+        try:
+            result = verify_bundle(folder)
+        except FileNotFoundError as exc:
+            self._say(str(exc), bad=True)
+            return None
+        bad = {n: s for n, s in result.items() if s != "ok"}
+        if bad:
+            self._say(
+                "Integrity FAILED: " + ", ".join(f"{n} {s}" for n, s in bad.items()), bad=True
+            )
+        else:
+            self._say(
+                f"Integrity OK: {len(result)} file(s) match SHA256SUMS. (Hashes detect "
+                "changes but are not a signature.)"
+            )
+        return result
+
+    def _open(self, name: str) -> None:
+        folder = self.selected_folder()
+        if folder is None:
+            self._say("Select a report first.", bad=True)
+            return
+        target = folder / name if name else folder
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))
+
+    def _say(self, text: str, bad: bool = False) -> None:
+        self.status.setText(text)
+        pal = self.status.palette()
+        pal.setColor(
+            self.status.foregroundRole(), QColor(COLORS["critical"] if bad else COLORS["text"])
+        )
+        self.status.setPalette(pal)

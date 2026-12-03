@@ -12,8 +12,8 @@
 | 7 | Endpoint audits (process, startup, network, accounts, config, event log) | Done |
 | 8 | Server profile, file integrity, vulnerability assessment | Done |
 | 9 | Risk & coverage engines | Done |
-| 10 | Reporting (JSON/HTML/PDF, integrity hash) | Next |
-| 11 | Assisted remediation | |
+| 10 | Reporting (JSON/HTML/PDF, integrity hash) | Done |
+| 11 | Assisted remediation | Next |
 | 12 | Signed hybrid updates | |
 | 13 | Portable packaging | |
 | 14 | Security & quality review | |

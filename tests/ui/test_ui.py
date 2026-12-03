@@ -178,11 +178,13 @@ class TestWorkers:
 
 
 class TestMainWindow:
-    def test_all_twelve_pages(self, window: MainWindow) -> None:
-        assert window.nav.count() == 12
-        assert window.stack.count() == 12
-        assert len(PLANNED_PAGES) == 7
-        assert {"new_scan", "settings", "dashboard", "about"} <= set(window.pages)
+    def test_all_pages(self, window: MainWindow) -> None:
+        assert window.nav.count() == 10
+        assert window.stack.count() == 10
+        assert len(PLANNED_PAGES) == 2
+        assert {"new_scan", "settings", "dashboard", "about", "findings", "risk", "reports"} <= set(
+            window.pages
+        )
 
     def test_navigation(self, window: MainWindow) -> None:
         window.show_page("reports")

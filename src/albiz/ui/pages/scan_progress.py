@@ -25,6 +25,7 @@ from albiz.application.orchestrator import (
     ModuleStarted,
     ScanOrchestrator,
 )
+from albiz.application.risk import assess_risk
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.domain.enums import CoverageState, SessionState
 from albiz.domain.models import ModuleResult, ScanSession
@@ -228,6 +229,7 @@ class ScanProgressPage(Page):
     def _on_done(self, session: ScanSession) -> None:
         self.session = session
         s = summarize(session)
+        risk = assess_risk(session)
         run = "Scan cancelled" if session.state is SessionState.CANCELLED else "Scan finished"
         self.subtitle.setText(
             f"Session {session.session_id[:8]} · authorized by {session.authorized_by} · "
@@ -237,6 +239,8 @@ class ScanProgressPage(Page):
             f"{run}. Assessment: {VERDICT_LABELS[s.verdict]}. "
             f"{s.completed_checks} of {s.total_checks} checks completed, "
             f"{s.incomplete_checks} incomplete; {s.findings} finding(s). "
+            f"Weighted coverage {risk.coverage_percent:.0f}%, relative risk "
+            f"{risk.score:.0f}/100 ({risk.confidence.value} confidence). "
             "Incomplete checks are not treated as passed."
         )
         self.scan_finished.emit(session)

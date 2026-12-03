@@ -158,12 +158,13 @@ class FakeVerifier:
         }
 
 
-def fake_windows(root: Path, hosts: str = "# default\n") -> Path:
+def fake_windows(root: Path) -> Path:
+    """Synthetic Windows tree. The hosts file stays benign (see test_hosts_file)."""
     for rel in CRITICAL:
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(f"synthetic {p.name}".encode())
-    (root / r"System32\drivers\etc\hosts").write_text(hosts)
+    (root / r"System32\drivers\etc\hosts").write_text("# default\n")
     return root
 
 
@@ -203,8 +204,11 @@ class TestFileIntegrity:
             "127.0.0.1 localhost\n0.0.0.0 telemetry.example.invalid\n"
             "0.0.0.0 update.microsoft.com\n203.0.113.5 www.virustotal.com # x\n"
         )
-        root = fake_windows(tmp_path / "Windows", hosts)
-        r = run(fi(root, tmp_path / "b"))
+        # Not written at a ...\drivers\etc\hosts path: Defender would (rightly) flag it.
+        fixture = tmp_path / "hosts-fixture.txt"
+        fixture.write_text(hosts)
+        root = fake_windows(tmp_path / "Windows")
+        r = run(FileIntegrityModule(root, FakeVerifier(), tmp_path / "b", hosts_file=fixture))
         assert cats(r) == ["integrity_hosts_block", "integrity_hosts_redirect"]
         assert len(parse_hosts(hosts)) == 4
 

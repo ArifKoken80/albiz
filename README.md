@@ -3,10 +3,11 @@
 **Portable Endpoint Security & Threat Assessment Platform**
 *Inspect. Detect. Defend.*
 
-> **Status: early development (Phase 8 — vulnerability, integrity, server profile).** ALBIZ is **not** production-ready.
+> **Status: early development (Phase 9 — risk & coverage engines).** ALBIZ is **not** production-ready.
 > Inventory, Defender health, malware analysis and the endpoint audits (processes,
 > startup, network, accounts, security configuration, event logs), vulnerability
-> assessment, file integrity and the server profile are implemented. Do not rely on it to assess real systems.
+> assessment, file integrity and the server profile are implemented, with weighted
+> coverage and an explainable risk score ([docs/risk-and-coverage.md](docs/risk-and-coverage.md)). Do not rely on it to assess real systems.
 
 ALBIZ is a defensive, USB-portable security assessment tool for authorized Windows
 workstations and servers. It orchestrates established engines (Microsoft Defender,

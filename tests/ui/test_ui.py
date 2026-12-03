@@ -96,7 +96,9 @@ class TestScanFlow:
         cards = window.dashboard.cards
         assert cards["assessment"].value.text() == "Scan incomplete"
         assert cards["high"].value.text() == "1"
-        assert cards["coverage"].value.text() == "6 / 10 checks"
+        # 6 of 10 checks done, but only inventory (weight 1 of 10) completed
+        assert cards["coverage"].value.text() == "10% weighted"
+        assert "6 / 10 checks completed" in cards["coverage"].note.text()
         assert "not treated as passed" in window.progress.status.text()
 
     def test_cancel_scan(self, qtbot: Any, tmp_path: Path, runner: TaskRunner) -> None:

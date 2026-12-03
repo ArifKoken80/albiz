@@ -11,8 +11,8 @@
 | 6 | Malware analysis (YARA-X, hashing, trusted rules) | Done |
 | 7 | Endpoint audits (process, startup, network, accounts, config, event log) | Done |
 | 8 | Server profile, file integrity, vulnerability assessment | Done |
-| 9 | Risk & coverage engines | Next |
-| 10 | Reporting (JSON/HTML/PDF, integrity hash) | |
+| 9 | Risk & coverage engines | Done |
+| 10 | Reporting (JSON/HTML/PDF, integrity hash) | Next |
 | 11 | Assisted remediation | |
 | 12 | Signed hybrid updates | |
 | 13 | Portable packaging | |

@@ -1,8 +1,7 @@
-"""Preliminary scan summary (Phase 4).
+"""Scan summary: check counts and the conservative verdict.
 
-Counts checks by state and derives a conservative verdict. The weighted
-coverage engine and the explainable risk score replace the counting in
-Phase 9; the conservative rules below already hold:
+Weighted coverage lives in ``coverage.py`` and the risk score in ``risk.py``.
+Verdict rules:
 
 * any incomplete check, or a cancelled scan, yields SCAN_INCOMPLETE;
 * there is no "clean" verdict - the best possible is NO_THREAT_DETECTED.

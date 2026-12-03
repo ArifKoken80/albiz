@@ -106,8 +106,12 @@ class FileIntegrityModule:
         system_root: Path,
         verifier: SignatureVerifier | None,
         baseline_dir: Path | None,
+        hosts_file: Path | None = None,
     ) -> None:
         self._root = system_root
+        # injectable so tests never write a hijack-looking file at a ...\drivers\etc\hosts
+        # path (Defender flags those as SettingsModifier:Win32/PossibleHostsFileHijack)
+        self._hosts_file = hosts_file or system_root / HOSTS
         self._verifier = verifier
         self._baseline_dir = baseline_dir
         self._hashes: dict[str, str] = {}
@@ -223,7 +227,7 @@ class FileIntegrityModule:
                 )
 
     def _hosts(self, b: ResultBuilder, chk: Check, ctx: ScanContext) -> None:
-        p = self._path(HOSTS)
+        p = self._hosts_file
         if not p.is_file():
             chk.set(CoverageState.NOT_APPLICABLE, "no hosts file")
             return

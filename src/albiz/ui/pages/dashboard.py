@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
 
 from albiz import __version__
 from albiz.application.context import AppContext
+from albiz.application.coverage import assess_coverage
+from albiz.application.risk import assess_risk
 from albiz.application.self_check import SelfCheckReport, SelfCheckTask
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.detection.rules import bundled_label
@@ -173,22 +175,24 @@ class DashboardPage(Page):
     def apply_scan(self, session: ScanSession) -> None:
         """Show the outcome of a finished (or cancelled) scan, conservatively."""
         s = summarize(session)
+        cov = assess_coverage(session)
+        risk = assess_risk(session, cov)
         c = self.cards
         when = (session.finished_at or session.created_at).astimezone().strftime("%Y-%m-%d %H:%M")
         c["last_scan"].set(when, f"{session.profile.kind.value} · {session.state.value}")
         c["assessment"].set(
             VERDICT_LABELS[s.verdict],
-            "Incomplete checks are not treated as passed."
-            if s.verdict is AssessmentVerdict.SCAN_INCOMPLETE
-            else f"{s.findings} finding(s)",
+            f"Risk {risk.score:.0f}/100 · {risk.confidence.value} confidence · "
+            f"{s.findings} finding(s)",
             VERDICT_COLORS.get(s.verdict),
         )
         c["critical"].set(str(s.critical), "From completed checks only")
         c["high"].set(str(s.high), "From completed checks only")
         c["coverage"].set(
-            f"{s.completed_checks} / {s.total_checks} checks",
-            "Unweighted count; weighted coverage arrives in Phase 9",
-            COLORS["medium"] if s.incomplete_checks else None,
+            f"{cov.percent:.0f}% weighted",
+            f"{s.completed_checks} / {s.total_checks} checks completed"
+            + (f" · largest gap: {cov.gaps[0].title}" if cov.gaps else ""),
+            COLORS["medium"] if cov.gaps else None,
         )
 
     # ----------------------------------------------------------- self-check

@@ -150,6 +150,14 @@ def _cli_scan(
     session = session.authorize(operator)
     done = ScanOrchestrator(session, default_module_registry(ctx.settings)).run(TaskContext())
     print(f"Session {done.session_id[:8]}: {done.state.value}")
+    from albiz.application.risk import assess_risk
+
+    risk = assess_risk(done)
+    print(
+        f"Verdict: {risk.verdict.value} | risk {risk.score:.0f}/100 | "
+        f"coverage {risk.coverage_percent:.0f}% | confidence {risk.confidence.value}"
+    )
+    print(risk.explanation)
     for r in done.results:
         print(f"[{r.module_id}] findings={len(r.findings)} evidence={len(r.evidence)}")
         for c in r.coverage:

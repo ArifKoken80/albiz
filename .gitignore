@@ -13,6 +13,7 @@ dist/
 reports/
 logs/
 cache/
+baselines/
 *.db
 # Never commit keys
 *.pem

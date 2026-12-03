@@ -165,6 +165,9 @@ class TestCatalog:
             "account_audit",
             "security_config",
             "event_log",
+            "file_integrity",
+            "vulnerability",
+            "server_profile",
         }
 
     def test_profiles(self) -> None:

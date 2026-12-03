@@ -250,7 +250,8 @@ class TestNewScan:
         page = self._page(qtbot, tmp_path, "win11_25h2_pro_limited_admin")
         page.profile_box.setCurrentIndex(1)  # Full
         assert len(page.selected_modules()) == 11
-        assert "not implemented yet" in page.summary.text()
+        # every workstation module is implemented now: no "not implemented" note
+        assert "not implemented yet" not in page.summary.text()
         assert "will be limited" in page.summary.text()
 
     def test_custom_profile_toggle(self, qtbot: Any, tmp_path: Path) -> None:

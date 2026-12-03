@@ -1,0 +1,19 @@
+{
+  "reviewed_at": "2026-12-03",
+  "note": "Software whose vendor has ended all security updates. Matching is by display name (regex, case-insensitive). Only well-documented end-of-support dates are listed.",
+  "entries": [
+    {"id": "flash", "pattern": "^Adobe Flash Player", "product": "Adobe Flash Player", "ended": "2020-12-31", "severity": "critical"},
+    {"id": "shockwave", "pattern": "^Adobe Shockwave Player", "product": "Adobe Shockwave Player", "ended": "2019-04-09", "severity": "high"},
+    {"id": "silverlight", "pattern": "^Microsoft Silverlight", "product": "Microsoft Silverlight", "ended": "2021-10-12", "severity": "high"},
+    {"id": "quicktime", "pattern": "^QuickTime", "product": "Apple QuickTime for Windows", "ended": "2016-04-14", "severity": "high"},
+    {"id": "python2", "pattern": "^Python 2\\.", "product": "Python 2", "ended": "2020-01-01", "severity": "medium"},
+    {"id": "java6", "pattern": "^Java(\\(TM\\))? 6\\b|^Java 6 Update", "product": "Java SE 6", "ended": "2018-12-31", "severity": "high"},
+    {"id": "java7", "pattern": "^Java(\\(TM\\))? 7\\b|^Java 7 Update", "product": "Java SE 7", "ended": "2022-07-01", "severity": "high"},
+    {"id": "office2010", "pattern": "^Microsoft Office .*2010", "product": "Microsoft Office 2010", "ended": "2020-10-13", "severity": "high"},
+    {"id": "office2013", "pattern": "^Microsoft Office .*2013", "product": "Microsoft Office 2013", "ended": "2023-04-11", "severity": "high"},
+    {"id": "office2016", "pattern": "^Microsoft Office .*2016", "product": "Microsoft Office 2016", "ended": "2025-10-14", "severity": "high"},
+    {"id": "office2019", "pattern": "^Microsoft Office .*2019", "product": "Microsoft Office 2019", "ended": "2025-10-14", "severity": "high"},
+    {"id": "sql2012", "pattern": "^Microsoft SQL Server 2012", "product": "Microsoft SQL Server 2012", "ended": "2022-07-12", "severity": "high"},
+    {"id": "sql2014", "pattern": "^Microsoft SQL Server 2014", "product": "Microsoft SQL Server 2014", "ended": "2024-07-09", "severity": "high"}
+  ]
+}

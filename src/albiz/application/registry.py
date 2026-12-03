@@ -58,6 +58,23 @@ def default_module_registry(settings: Settings | None = None) -> dict[str, Modul
         registry["account_audit"] = lambda: AccountAuditModule(ep.WindowsAccountProvider())
         registry["security_config"] = lambda: SecurityConfigModule(ep.WindowsConfigProvider())
         registry["event_log"] = lambda: EventLogModule(ep.WindowsEventLogProvider(), days=days)
+        import os
+        from datetime import date
+        from pathlib import Path
+
+        from albiz.modules.file_integrity import FileIntegrityModule
+        from albiz.modules.server_profile import ServerProfileModule
+        from albiz.modules.vulnerability import VulnerabilityModule
+        from albiz.platform.lifecycle import evaluate, load_bundled_table
+
+        table = load_bundled_table()
+        sysroot = Path(os.environ.get("SYSTEMROOT", r"C:\Windows"))
+        baselines = detect_app_root() / "baselines"
+        registry["vulnerability"] = lambda: VulnerabilityModule(
+            ep.WindowsVulnerabilityProvider(), lambda c: evaluate(c.host, table, date.today())
+        )
+        registry["file_integrity"] = lambda: FileIntegrityModule(sysroot, verifier, baselines)
+        registry["server_profile"] = lambda: ServerProfileModule(ep.WindowsServerProvider())
         registry["inventory"] = lambda: InventoryModule(WindowsInventoryProvider())
         registry["defender_health"] = lambda: DefenderHealthModule(
             WindowsDefenderProvider(), scan_timeout_s=timeout

@@ -7,7 +7,7 @@ import os
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,10 +17,13 @@ from albiz.infra.errors import ComponentUnavailableError, PermissionDeniedError
 from albiz.infra.process import SafeProcessRunner
 from albiz.modules.account_audit import GroupMember, LocalUser
 from albiz.modules.event_log import EventQueryResult, EventRecord
+from albiz.modules.inventory import Partial, SoftwareInfo
 from albiz.modules.network_audit import Connection, ConnectionSnapshot, FirewallProfile
 from albiz.modules.process_audit import ProcessInfo, ProcessSnapshot
 from albiz.modules.security_config import VolumeProtection
+from albiz.modules.server_profile import Share
 from albiz.modules.startup_audit import AutostartEntry, Collected
+from albiz.modules.vulnerability import Hotfix
 from albiz.platform.windows import wmi
 
 log = logging.getLogger("albiz.platform.windows.endpoint")
@@ -439,3 +442,73 @@ class WindowsEventLogProvider:
             raise ComponentUnavailableError(f"wevtutil failed for {log} (exit {res.returncode})")
         events = parse_events(res.stdout or "<Events/>")
         return EventQueryResult(events[:max_events], truncated=len(events) > max_events)
+
+
+# ----------------------------------------------------------- vulnerability
+
+REBOOT_KEYS = {
+    "Windows Update": r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update"
+    r"\RebootRequired",
+    "Component servicing": r"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing"
+    r"\RebootPending",
+}
+
+
+def parse_qfe_date(value: object) -> date | None:
+    """Win32_QuickFixEngineering.InstalledOn: 'M/D/YYYY' or a hex FILETIME on some systems."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    v = value.strip()
+    try:
+        if "/" in v:
+            m, d, y = (int(x) for x in v.split("/"))
+            return date(y, m, d)
+        ft = int(v, 16)
+        return (datetime(1601, 1, 1, tzinfo=UTC) + timedelta(microseconds=ft // 10)).date()
+    except ValueError:
+        return None
+
+
+class WindowsVulnerabilityProvider:
+    def hotfixes(self) -> list[Hotfix]:
+        rows = wmi.query(CIMV2, "SELECT HotFixID,InstalledOn FROM Win32_QuickFixEngineering")
+        return [Hotfix(str(r.get("HotFixID") or ""), parse_qfe_date(r.get("InstalledOn")))
+                for r in rows]  # fmt: skip
+
+    def reboot_pending(self) -> list[str]:
+        out = []
+        for label, key in REBOOT_KEYS.items():
+            try:
+                if subkeys(key) or read_values(key) is not None:
+                    out.append(label)
+            except PermissionError:
+                continue
+        return out
+
+    def installed_software(self, cancel: Callable[[], None]) -> Partial[SoftwareInfo]:
+        from albiz.platform.windows.inventory import WindowsInventoryProvider
+
+        return WindowsInventoryProvider().installed_software(cancel)
+
+
+# ------------------------------------------------------------------ server
+
+
+class WindowsServerProvider:
+    def features(self) -> list[str]:
+        rows = wmi.query(CIMV2, "SELECT Name FROM Win32_ServerFeature")
+        return [str(r.get("Name") or "") for r in rows]
+
+    def shares(self) -> list[Share]:
+        rows = wmi.query(CIMV2, "SELECT Name,Path,Type FROM Win32_Share")
+        return [Share(str(r.get("Name") or ""), str(r.get("Path") or "")) for r in rows]
+
+    def service_state(self, name: str) -> tuple[str, str] | None:
+        try:
+            d = psutil.win_service_get(name).as_dict()
+        except psutil.NoSuchProcess:
+            return None
+        return str(d.get("status") or "unknown"), str(d.get("start_type") or "unknown")
+
+    def read_values(self, key: str) -> dict[str, object] | None:
+        return read_values(key)

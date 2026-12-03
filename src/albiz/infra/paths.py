@@ -14,7 +14,16 @@ from pathlib import Path
 
 from albiz.infra.errors import UnsafePathError
 
-RUNTIME_DIRS = ("rules", "intelligence", "config", "reports", "logs", "cache", "manifests")
+RUNTIME_DIRS = (
+    "rules",
+    "intelligence",
+    "config",
+    "reports",
+    "logs",
+    "cache",
+    "manifests",
+    "baselines",
+)
 
 
 def detect_app_root() -> Path:

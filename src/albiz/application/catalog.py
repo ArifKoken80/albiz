@@ -68,12 +68,14 @@ MODULES: tuple[ModuleSpec, ...] = (
                "The Security event log is restricted to administrators.",
                Impact.MEDIUM, implemented=True),
     ModuleSpec("file_integrity", "File integrity", 8, AdminNeed.PARTIAL,
-               "Some protected system files are unreadable without elevation.", Impact.MEDIUM),
+               "Some protected system files are unreadable without elevation.",
+               Impact.MEDIUM, implemented=True),
     ModuleSpec("vulnerability", "Vulnerability assessment", 8, AdminNeed.PARTIAL,
-               "Full update history requires elevation.", Impact.LOW),
+               "Full update history requires elevation.", Impact.LOW, implemented=True),
     ModuleSpec("server_profile", "Server security profile", 8, AdminNeed.REQUIRED,
                "Role, feature and service configuration queries require elevation.",
-               Impact.MEDIUM, roles=frozenset({TargetRole.SERVER})),
+               Impact.MEDIUM, roles=frozenset({TargetRole.SERVER}),
+               implemented=True),
 )  # fmt: skip
 
 MODULES_BY_ID = {m.module_id: m for m in MODULES}

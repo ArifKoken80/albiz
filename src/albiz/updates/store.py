@@ -87,9 +87,18 @@ class RuleStore:
     def state(self) -> dict[str, Any]:
         try:
             data: dict[str, Any] = json.loads(self.state_path.read_text(encoding="utf-8"))
-            return data
         except (OSError, ValueError):
             return {"highest_version": 0, "active": None}
+        if not isinstance(data, dict):
+            return {"highest_version": 0, "active": None}
+        hv = data.get("highest_version", 0)
+        active = data.get("active")
+        return {
+            # a corrupt counter must never lower the anti-rollback floor below a real value;
+            # unreadable means "unknown", and load() then refuses the package (version mismatch)
+            "highest_version": hv if type(hv) is int and hv >= 0 else -1,
+            "active": active if isinstance(active, str) else None,
+        }
 
     def _write_state(self, state: dict[str, Any]) -> None:
         tmp = self.state_path.with_suffix(".tmp")
@@ -106,7 +115,11 @@ class RuleStore:
     def install(self, data: bytes, source: str, now: datetime | None = None) -> VerifiedPackage:
         try:
             pkg = verify_package(data, self.anchors, now)
-            highest = int(self.state().get("highest_version", 0))
+            highest = self.state()["highest_version"]
+            if highest < 0:
+                raise PackageError(
+                    "rules/state.json is corrupt; refusing to install (anti-rollback)"
+                )
             if pkg.manifest.version <= highest:
                 raise PackageError(
                     f"version {pkg.manifest.version} is not newer than installed "
@@ -153,7 +166,7 @@ class RuleStore:
                 raise PackageError("state.json names an invalid file")
             data = (self.packages / active).read_bytes()
             pkg = verify_package(data, self.anchors, now)
-            if pkg.manifest.version != int(st.get("highest_version", 0)):
+            if pkg.manifest.version != st["highest_version"]:
                 raise PackageError("installed package is older than the highest seen version")
             merged = merge(bundled, pkg)
             return ActiveRules(merged, f"{pkg.label} + {base}", pkg)

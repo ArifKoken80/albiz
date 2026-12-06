@@ -82,7 +82,8 @@ def verify_bundle(folder: Path) -> dict[str, str]:
         if not line.strip():
             continue
         digest, _, name = line.partition("  ")
-        if "/" in name or "\\" in name or name.startswith("."):
+        # ":" also rejects drive-relative names ("C:x"), which pathlib joins outside folder
+        if not name or "/" in name or "\\" in name or ":" in name or name.startswith("."):
             result[name] = "invalid name"
             continue
         p = folder / name

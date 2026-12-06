@@ -195,6 +195,10 @@ def verify_package(
                 raise PackageError("package content is larger than allowed")
             if len(blob) != entry.size or hashlib.sha256(blob).hexdigest() != entry.sha256:
                 raise PackageError(f"{path} does not match its hash in the manifest")
+            try:
+                blob.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise PackageError(f"{path} is not UTF-8 text") from exc
             files[path] = blob
 
     return VerifiedPackage(manifest, kid, hashlib.sha256(data).hexdigest(), files)

@@ -179,7 +179,7 @@ class RemediationEngine:
         data = self.load_backup(action_id)
         if data.get("rolled_back"):
             raise RemediationError("This action was already rolled back.")
-        changes = [Change(**c) for c in data["changes"]]
+        changes = self._validated_changes(data)
         drift = [c.describe() for c in changes if self._read(c) != c.after]
         if drift:
             self.audit.append("rollback_refused_drift", action_id, operator, drift=drift)
@@ -224,8 +224,66 @@ class RemediationEngine:
         p = self._backup_path(action_id)
         if not p.is_file():
             raise RemediationError(f"No backup for action {action_id}")
-        data: dict[str, Any] = json.loads(p.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RemediationError(f"Backup for {action_id} cannot be read: {exc}") from exc
+        if not isinstance(data, dict):
+            raise RemediationError(f"Backup for {action_id} is malformed")
         return data
+
+    @staticmethod
+    def _validated_changes(data: dict[str, Any]) -> list[Change]:
+        """Rebuild the changes of a backup, accepting only what its catalogue fix can make.
+
+        The backup lives on writable media. Rollback runs elevated, so a tampered
+        backup must not be able to write an arbitrary registry value or touch an
+        arbitrary service: every change must be one the named fix produces, with the
+        fix's own target value as ``after`` and a plausible ``before``.
+        """
+        fix = CATALOG.get(str(data.get("category")))
+        raw = data.get("changes")
+        if fix is None or not isinstance(raw, list) or not raw:
+            raise RemediationError("Backup is not from a known fix; refusing to roll back.")
+        targets = {(t.key, t.name): t.value for t in fix.dwords}
+        out: list[Change] = []
+        for item in raw:
+            if not isinstance(item, dict) or set(item) != {
+                "kind",
+                "key",
+                "name",
+                "before",
+                "after",
+            }:
+                raise RemediationError("Backup entry is malformed; refusing to roll back.")
+            c = Change(**item)
+            if c.kind == "dword":
+                ok = (
+                    (c.key, c.name) in targets
+                    and c.after == targets[(c.key, c.name)]
+                    and type(c.after) is int
+                    and (c.before is None or type(c.before) is int)
+                    and c.before != c.after
+                    and (c.before is None or 0 <= c.before <= 0xFFFFFFFF)
+                )
+            elif c.kind == "service":
+                ok = (
+                    fix.stop_service is not None
+                    and c.key == fix.stop_service
+                    and c.name == "state"
+                    and (c.before, c.after) == ("running", "stopped")
+                )
+            else:
+                ok = False
+            if not ok:
+                raise RemediationError(
+                    rf"Backup entry {c.kind} {c.key}\{c.name} is not a change that fix "
+                    f"{fix.category} makes; the backup was altered. Refusing to roll back."
+                )
+            out.append(c)
+        if len({(c.kind, c.key, c.name) for c in out}) != len(out):
+            raise RemediationError("Backup lists a change twice; refusing to roll back.")
+        return out
 
     def history(self) -> list[dict[str, Any]]:
         if not self.backups.is_dir():

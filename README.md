@@ -3,7 +3,7 @@
 **Portable Endpoint Security & Threat Assessment Platform**
 *Inspect. Detect. Defend.*
 
-> **Status: early development (Phase 13 — portable packaging).** ALBIZ is **not** production-ready.
+> **Status: early development (Phase 14 — security & quality review).** ALBIZ is **not** production-ready.
 > Inventory, Defender health, malware analysis and the endpoint audits (processes,
 > startup, network, accounts, security configuration, event logs), vulnerability
 > assessment, file integrity and the server profile are implemented, with weighted

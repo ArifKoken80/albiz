@@ -16,5 +16,5 @@
 | 11 | Assisted remediation | Done |
 | 12 | Signed hybrid updates | Done |
 | 13 | Portable packaging | Done |
-| 14 | Security & quality review | Next |
-| 15 | Release | |
+| 14 | Security & quality review | Done |
+| 15 | Release | Next |

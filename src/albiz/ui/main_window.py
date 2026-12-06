@@ -35,13 +35,13 @@ from albiz.ui.pages.reports import ReportsPage
 from albiz.ui.pages.risk import RiskPage
 from albiz.ui.pages.scan_progress import ScanProgressPage
 from albiz.ui.pages.settings_page import SettingsPage
+from albiz.ui.pages.updates import UpdatesPage
 from albiz.ui.widgets import Page
 from albiz.ui.workers import TaskRunner
+from albiz.updates.store import RuleStore
 
 # (page_id, nav label, purpose, planned phase)
-PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
-    ("updates", "Update Center", "Signed rule and intelligence packages.", 12),
-)
+PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = ()
 
 
 class MainWindow(QMainWindow):
@@ -101,6 +101,12 @@ class MainWindow(QMainWindow):
         self.add_page("Risk Overview", self.risk)
         self.add_page("Reports & History", self.reports)
         self.add_page("Remediation Center", self.remediation)
+        self.updates = UpdatesPage(
+            RuleStore(ctx.paths.rules),
+            ctx.settings.updates.endpoint if ctx.settings.updates.enabled else "",
+            ctx.settings.updates.freshness_warning_days,
+        )
+        self.add_page("Update Center", self.updates)
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
         self.add_page("Settings", SettingsPage(ctx))

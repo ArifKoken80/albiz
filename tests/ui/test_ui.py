@@ -181,7 +181,7 @@ class TestMainWindow:
     def test_all_pages(self, window: MainWindow) -> None:
         assert window.nav.count() == 10
         assert window.stack.count() == 10
-        assert len(PLANNED_PAGES) == 1
+        assert len(PLANNED_PAGES) == 0
         assert {
             "new_scan",
             "settings",

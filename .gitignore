@@ -10,13 +10,16 @@ build/
 dist/
 *.spec.bak
 # Runtime output (portable layout)
-reports/
-logs/
-cache/
-baselines/
+/reports/
+/logs/
+/cache/
+/baselines/
 /remediation/
+/rules/
 *.db
 # Never commit keys
 *.pem
 *.key
-keys/
+/keys/
+# public trust anchors are meant to be committed
+!src/albiz/data/keys/

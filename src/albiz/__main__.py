@@ -63,6 +63,15 @@ def main(argv: list[str] | None = None) -> int:
         metavar="ACTION_ID",
         help="restore the backup of an applied fix (requires --operator, administrator)",
     )
+    parser.add_argument(
+        "--import-rules", metavar="ZIP", help="verify and install a signed rule package"
+    )
+    parser.add_argument(
+        "--check-updates", action="store_true", help="download and verify the latest package"
+    )
+    parser.add_argument(
+        "--rules-status", action="store_true", help="show the active rule set and exit"
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     args = parser.parse_args(argv)
 
@@ -102,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.verify_report:
         return _verify(Path(args.verify_report))
+    if args.import_rules or args.check_updates or args.rules_status:
+        return _rules(ctx, args.import_rules, args.check_updates)
     if args.verify_audit:
         from albiz.remediation.audit import AuditLog
 
@@ -236,6 +247,33 @@ def _rollback(ctx: AppContext, action_id: str, operator: str) -> int:
     except RemediationError as exc:
         print(f"Rollback failed: {exc}", file=sys.stderr)
         return 1
+    return 0
+
+
+def _rules(ctx: AppContext, zip_path: str | None, online: bool) -> int:
+    from albiz.updates.online import fetch_latest
+    from albiz.updates.package import PackageError
+    from albiz.updates.store import RuleStore
+
+    store = RuleStore(ctx.paths.rules)
+    try:
+        if zip_path:
+            pkg = store.install(Path(zip_path).read_bytes(), f"file:{Path(zip_path).name}")
+            print(f"Installed {pkg.label}")
+        elif online:
+            up = ctx.settings.updates
+            if not (up.enabled and up.endpoint):
+                print("No update endpoint configured (updates.endpoint).", file=sys.stderr)
+                return 2
+            pkg = store.install(fetch_latest(up.endpoint), "online")
+            print(f"Installed {pkg.label}")
+    except (OSError, PackageError) as exc:
+        print(f"Rejected: {exc}", file=sys.stderr)
+        return 1
+    active = store.load()
+    print(f"Active rules: {active.label}")
+    if active.problem:
+        print(f"Installed package not used: {active.problem}")
     return 0
 
 

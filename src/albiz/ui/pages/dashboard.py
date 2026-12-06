@@ -28,12 +28,12 @@ from albiz.application.coverage import assess_coverage
 from albiz.application.risk import assess_risk
 from albiz.application.self_check import SelfCheckReport, SelfCheckTask
 from albiz.application.summary import VERDICT_LABELS, summarize
-from albiz.detection.rules import bundled_label
 from albiz.domain.enums import AssessmentVerdict, CoverageState, ElevationType, SupportStatus
 from albiz.domain.models import ScanSession
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
+from albiz.updates.store import current_rule_label
 
 STATE_COLORS = {
     CoverageState.COMPLETED: COLORS["ok"],
@@ -170,7 +170,9 @@ class DashboardPage(Page):
         c["coverage"].set(
             "—" if s.coverage_percent is None else f"{s.coverage_percent:.0f}%", "No data"
         )
-        c["versions"].set(f"ALBIZ {__version__}", f"Rules: {s.rule_version or bundled_label()}")
+        c["versions"].set(
+            f"ALBIZ {__version__}", f"Rules: {s.rule_version or current_rule_label()}"
+        )
 
     def apply_scan(self, session: ScanSession) -> None:
         """Show the outcome of a finished (or cancelled) scan, conservatively."""

@@ -7,8 +7,8 @@ Bundle layout: reports/<UTC timestamp>_<session8>/
     SHA256SUMS    "<sha256>  <file>" lines (sha256sum format)
 
 The hashes detect accidental or naive modification. They are not a signature:
-someone who edits a report can also recompute SHA256SUMS. Signed reports belong
-to Phase 12.
+someone who edits a report can also recompute SHA256SUMS. Reports are not signed:
+that would need a private key on the portable media, which ALBIZ never carries.
 """
 
 from __future__ import annotations

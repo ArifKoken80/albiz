@@ -14,7 +14,7 @@
 | 9 | Risk & coverage engines | Done |
 | 10 | Reporting (JSON/HTML/PDF, integrity hash) | Done |
 | 11 | Assisted remediation | Done |
-| 12 | Signed hybrid updates | Next |
-| 13 | Portable packaging | |
+| 12 | Signed hybrid updates | Done |
+| 13 | Portable packaging | Next |
 | 14 | Security & quality review | |
 | 15 | Release | |

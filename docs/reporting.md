@@ -34,8 +34,8 @@ recomputes the hashes and reports `ok`, `modified`, `missing`, `unlisted` or
 1 failed, 2 no SHA256SUMS.
 
 **The hashes are not a signature.** They catch accidental or naive changes, but
-anyone who edits a report can recompute SHA256SUMS. Signed reports are planned
-with the signed update channel (Phase 12).
+anyone who edits a report can recompute SHA256SUMS. Reports are not signed:
+that would need a private key on the portable media, which ALBIZ never carries.
 
 ## History
 

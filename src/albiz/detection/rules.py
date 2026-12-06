@@ -1,10 +1,9 @@
 """Trusted rule and indicator loading.
 
-Until signed rule packages exist (Phase 12), ALBIZ loads **only the rules
-bundled inside the application build**. Rules placed on the USB stick in
-``rules/`` are ignored on purpose: an unverified rule file could be used to
-hide detections or flood the report, and the product principles forbid
-accepting unsigned or unverified rule packages.
+This module loads the rules bundled inside the application build. Additional
+rules come only from signed packages (``albiz.updates``), verified with a key
+bundled in ALBIZ on every load. Loose files placed in ``rules/`` on the USB stick
+are never loaded: an unverified rule file could hide detections or flood reports.
 """
 
 from __future__ import annotations

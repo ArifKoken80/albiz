@@ -11,8 +11,8 @@ from typing import Any
 from albiz.application.coverage import assess_coverage
 from albiz.application.risk import assess_risk
 from albiz.application.summary import VERDICT_LABELS, summarize
-from albiz.detection.rules import bundled_label
 from albiz.domain.models import ScanSession, utc_now
+from albiz.updates.store import current_rule_label
 
 REPORT_SCHEMA = "albiz.report/1"
 DISCLAIMER = (
@@ -44,7 +44,7 @@ def build_report(session: ScanSession) -> dict[str, Any]:
         "schema": REPORT_SCHEMA,
         "generated_at": utc_now().isoformat(),
         "albiz_version": session.albiz_version,
-        "rule_set": bundled_label(),
+        "rule_set": current_rule_label(),
         "disclaimer": DISCLAIMER,
         "session": {
             "session_id": session.session_id,

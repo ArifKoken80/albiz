@@ -5,11 +5,11 @@ from __future__ import annotations
 import sys
 
 from albiz.application.orchestrator import ModuleFactory
-from albiz.detection.rules import load_bundled
 from albiz.infra.config import Settings
 from albiz.infra.paths import detect_app_root
 from albiz.modules.filewalk import WalkLimits
 from albiz.modules.malware import MalwareAnalysisModule
+from albiz.updates.store import current_rule_set
 
 
 def default_module_registry(settings: Settings | None = None) -> dict[str, ModuleFactory]:
@@ -28,7 +28,7 @@ def default_module_registry(settings: Settings | None = None) -> dict[str, Modul
 
         verifier = WindowsSignatureVerifier()
     registry["malware"] = lambda: MalwareAnalysisModule(
-        load_bundled,
+        current_rule_set,
         verifier,
         limits=limits,
         exclude_root=detect_app_root(),

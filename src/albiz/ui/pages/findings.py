@@ -126,6 +126,15 @@ class FindingsPage(Page):
         )
         self._fill()
 
+    def select(self, finding_id: str) -> None:
+        """Show every finding and select the one with this id."""
+        self.filter.setCurrentIndex(self.filter.findData(Severity.INFORMATIONAL))
+        self._fill()
+        for row, (f, _mid, _ev) in enumerate(self._rows):
+            if f.finding_id == finding_id:
+                self.table.selectRow(row)
+                return
+
     def _fill(self) -> None:
         minimum = self.filter.currentData() or Severity.INFORMATIONAL
         limit = ORDER.index(minimum)

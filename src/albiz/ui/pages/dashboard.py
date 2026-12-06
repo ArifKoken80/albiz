@@ -1,36 +1,48 @@
-"""Dashboard page.
+"""Dashboard page: the result of the last scan in plain language.
 
-Every card states where its value comes from. Values that ALBIZ cannot know yet
-(no scan has run) are shown as "No data" — never as a green "secure" state.
+Top to bottom: one verdict sentence, three counters, one card per problem
+(what it is, why it matters, what to do), the areas that could not be checked,
+and the technical cards behind a toggle. Values that ALBIZ cannot know yet (no
+scan has run) are never shown as a green "secure" state.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
+    QVBoxLayout,
     QWidget,
 )
 
 from albiz import __version__
 from albiz.application.context import AppContext
-from albiz.application.coverage import assess_coverage
+from albiz.application.coverage import CoverageReport, assess_coverage
 from albiz.application.risk import assess_risk
 from albiz.application.self_check import SelfCheckReport, SelfCheckTask
 from albiz.application.summary import VERDICT_LABELS, summarize
-from albiz.domain.enums import AssessmentVerdict, CoverageState, ElevationType, SupportStatus
+from albiz.domain.enums import (
+    AssessmentVerdict,
+    CoverageState,
+    ElevationType,
+    Severity,
+    SupportStatus,
+)
 from albiz.domain.models import ScanSession
 from albiz.ui.i18n import t, tf
+from albiz.ui.results import IssueCard, StatTile, VerdictBanner, is_threat, order, verdict_for
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
@@ -83,7 +95,13 @@ SUPPORT_COLORS = {
 def state_from_context(ctx: AppContext) -> DashboardState:
     h = ctx.host
     lc = ctx.compatibility.lifecycle
-    role = t("Domain controller") if h.is_domain_controller else t(h.role.value).capitalize()
+    role = (
+        t("Domain controller")
+        if h.is_domain_controller
+        else t("Server")
+        if h.role.value == "server"
+        else t("Workstation")
+    )
     privilege = {
         ElevationType.FULL: t("elevated"),
         ElevationType.LIMITED: t("admin, not elevated"),
@@ -100,14 +118,77 @@ def state_from_context(ctx: AppContext) -> DashboardState:
 
 class DashboardPage(Page):
     page_id = "dashboard"
+    new_scan_requested = Signal()
+    finding_requested = Signal(str)
 
     def __init__(self, ctx: AppContext, runner: TaskRunner, parent: QWidget | None = None):
-        super().__init__(
-            t("Dashboard"), t("Overview of this host and the latest assessment."), parent
-        )
+        super().__init__(t("Dashboard"), "", parent)
         self._paths = ctx.paths
         self._runner = runner
         self._worker: TaskWorker | None = None
+        self._has_scan = False
+
+        scroll = QScrollArea()
+        scroll.setObjectName("plainScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body = QWidget()
+        body.setObjectName("page")
+        self.body = QVBoxLayout(body)
+        self.body.setContentsMargins(0, 0, 8, 0)
+        self.body.setSpacing(14)
+        scroll.setWidget(body)
+        self.root.addWidget(scroll, 1)
+
+        self.host_line = QLabel()
+        self.host_line.setObjectName("pageSubtitle")
+        self.host_line.setWordWrap(True)
+        self.body.addWidget(self.host_line)
+
+        self.banner = VerdictBanner()
+        self.banner.action.clicked.connect(self._banner_action)
+        self.body.addWidget(self.banner)
+
+        tiles = QHBoxLayout()
+        tiles.setSpacing(12)
+        self.tiles = {
+            "threats": StatTile(t("Threats")),
+            "problems": StatTile(t("Important problems")),
+            "advice": StatTile(t("Recommendations")),
+            "unchecked": StatTile(t("Checks not completed")),
+        }
+        for tile in self.tiles.values():
+            tiles.addWidget(tile)
+        self.body.addLayout(tiles)
+
+        self.issues_title = QLabel(t("What was found"))
+        self.issues_title.setObjectName("sectionTitle")
+        self.body.addWidget(self.issues_title)
+        self.issues = QVBoxLayout()
+        self.issues.setSpacing(10)
+        self.body.addLayout(self.issues)
+
+        self.gaps_title = QLabel(t("What could not be checked"))
+        self.gaps_title.setObjectName("sectionTitle")
+        self.gaps = QLabel()
+        self.gaps.setObjectName("gapText")
+        self.gaps.setWordWrap(True)
+        self.gaps.setTextFormat(Qt.TextFormat.RichText)
+        self.body.addWidget(self.gaps_title)
+        self.body.addWidget(self.gaps)
+
+        self.tech_toggle = QPushButton(t("Show technical details"))
+        self.tech_toggle.setObjectName("link")
+        self.tech_toggle.setCheckable(True)
+        self.tech_toggle.toggled.connect(self._toggle_technical)
+        self.body.addWidget(self.tech_toggle, 0, Qt.AlignmentFlag.AlignLeft)
+        self.technical = QWidget()
+        tech = QVBoxLayout(self.technical)
+        tech.setContentsMargins(0, 0, 0, 0)
+        tech.setSpacing(12)
+        self.body.addWidget(self.technical)
+        self.technical.setVisible(False)
 
         grid = QGridLayout()
         grid.setSpacing(12)
@@ -123,12 +204,11 @@ class DashboardPage(Page):
         }
         for i, card in enumerate(self.cards.values()):
             grid.addWidget(card, i // 4, i % 4)
-        self.root.addLayout(grid)
+        tech.addLayout(grid)
 
         # --- self-check panel: exercises the background worker infrastructure
         bar = QHBoxLayout()
         self.check_btn = QPushButton(t("Run self-check"))
-        self.check_btn.setObjectName("primary")
         self.cancel_btn = QPushButton(t("Cancel"))
         self.cancel_btn.setEnabled(False)
         self.progress = QProgressBar()
@@ -139,8 +219,8 @@ class DashboardPage(Page):
         bar.addWidget(self.check_btn)
         bar.addWidget(self.cancel_btn)
         bar.addWidget(self.progress, 1)
-        self.root.addLayout(bar)
-        self.root.addWidget(self.status)
+        tech.addLayout(bar)
+        tech.addWidget(self.status)
 
         self.table = QTableWidget(0, 3)
         self.table.setHorizontalHeaderLabels([t("Check"), t("State"), t("Detail")])
@@ -150,7 +230,9 @@ class DashboardPage(Page):
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.root.addWidget(self.table, 1)
+        self.table.setMinimumHeight(200)
+        tech.addWidget(self.table)
+        self.body.addStretch(1)
 
         self.check_btn.clicked.connect(self.start_self_check)
         self.cancel_btn.clicked.connect(self.cancel_self_check)
@@ -159,6 +241,14 @@ class DashboardPage(Page):
     # ---------------------------------------------------------------- state
 
     def apply_state(self, s: DashboardState) -> None:
+        self.host_line.setText(f"{s.hostname} · {s.os_label} · {s.host_note}")
+        if not self._has_scan:
+            self.banner.show_verdict(verdict_for([], None), t("Start a scan"))
+            for tile in self.tiles.values():
+                tile.set(None)
+            self.issues_title.setVisible(False)
+            self.gaps_title.setVisible(False)
+            self.gaps.setVisible(False)
         c = self.cards
         c["host"].set(s.hostname, s.host_note)
         c["os"].set(s.os_label, s.os_note, s.os_color)
@@ -185,6 +275,7 @@ class DashboardPage(Page):
         s = summarize(session)
         cov = assess_coverage(session)
         risk = assess_risk(session, cov)
+        self._show_results(session, cov)
         c = self.cards
         when = (session.finished_at or session.created_at).astimezone().strftime("%Y-%m-%d %H:%M")
         c["last_scan"].set(when, f"{t(session.profile.kind.value)} · {t(session.state.value)}")
@@ -206,6 +297,57 @@ class DashboardPage(Page):
             + (" · " + t("largest gap: {title}", title=tf(cov.gaps[0].title)) if cov.gaps else ""),
             COLORS["medium"] if cov.gaps else None,
         )
+
+    # -------------------------------------------------------------- results
+
+    def _show_results(self, session: ScanSession, cov: CoverageReport) -> None:
+        self._has_scan = True
+        findings = order([f for r in session.results for f in r.findings])
+        v = verdict_for(findings, cov)
+        self.banner.show_verdict(v, t("New scan"))
+        threats = [f for f in findings if is_threat(f)]
+        serious = (Severity.CRITICAL, Severity.HIGH)
+        important = [f for f in findings if not is_threat(f) and f.severity in serious]
+        self.tiles["threats"].set(len(threats), COLORS["critical"])
+        self.tiles["problems"].set(len(important), COLORS["high"])
+        self.tiles["advice"].set(len(findings) - len(threats) - len(important), COLORS["medium"])
+        self.tiles["unchecked"].set(len(cov.gaps), COLORS["medium"])
+
+        while self.issues.count():
+            item = self.issues.takeAt(0)
+            if item is not None and (w := item.widget()) is not None:
+                w.deleteLater()
+        self.issues_title.setVisible(True)
+        if not findings:
+            none = QLabel(t("No problems were found in the checks that completed."))
+            none.setObjectName("pageSubtitle")
+            self.issues.addWidget(none)
+        for f in findings:
+            card = IssueCard(f)
+            card.details_requested.connect(self.finding_requested)
+            self.issues.addWidget(card)
+
+        self.gaps_title.setVisible(bool(cov.gaps))
+        self.gaps.setVisible(bool(cov.gaps))
+        if cov.gaps:
+            items = "".join(
+                f"<li><b>{_e(tf(g.title))}</b> — {_e(tf(g.reason) or t(g.state.value))}</li>"
+                for g in cov.gaps
+            )
+            advice = (
+                t("Run ALBIZ as administrator to complete these checks.")
+                if _not_elevated(session)
+                else ""
+            )
+            lead = t("ALBIZ could not look at these areas. That does not mean they are safe.")
+            self.gaps.setText(f"<p>{_e(lead)}</p><ul>{items}</ul><p>{_e(advice)}</p>")
+
+    def _banner_action(self) -> None:
+        self.new_scan_requested.emit()
+
+    def _toggle_technical(self, on: bool) -> None:
+        self.technical.setVisible(on)
+        self.tech_toggle.setText(t("Hide technical details") if on else t("Show technical details"))
 
     # ----------------------------------------------------------- self-check
 
@@ -258,3 +400,11 @@ class DashboardPage(Page):
         self._worker = None
         self.check_btn.setEnabled(True)
         self.cancel_btn.setEnabled(False)
+
+
+def _e(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _not_elevated(session: ScanSession) -> bool:
+    return session.host.elevation is not ElevationType.FULL

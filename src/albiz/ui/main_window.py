@@ -120,7 +120,13 @@ class MainWindow(QMainWindow):
         self.nav.setCurrentRow(0)
         self.new_scan.session_authorized.connect(self.start_scan)
         self.progress.scan_finished.connect(self._on_scan_finished)
+        self.dashboard.new_scan_requested.connect(lambda: self.show_page("new_scan"))
+        self.dashboard.finding_requested.connect(self._open_finding)
         self._set_status(t("No scan active"))
+
+    def _open_finding(self, finding_id: str) -> None:
+        self.findings.select(finding_id)
+        self.show_page("findings")
 
     def _set_status(self, text: str) -> None:
         self.statusBar().showMessage(
@@ -147,6 +153,7 @@ class MainWindow(QMainWindow):
             t("Last scan {id}: {state}", id=session.session_id[:8], state=t(session.state.value))
             + saved
         )
+        self.show_page("dashboard")  # the result, in plain language, comes first
 
     def _build_sidebar(self) -> QWidget:
         side = OrnamentSidebar()

@@ -119,6 +119,7 @@ TR: dict[str, str] = {
     "Profile": "Profil",
     "Server (low-impact, read-only)": "Sunucu (düşük etki, salt okunur)",
     "Workstation": "İş istasyonu",
+    "Server": "Sunucu",
     "Target profile": "Hedef profili",
     "Assisted remediation": "Destekli iyileştirme",
     "Scans are always read-only. Review and approve fixes in the Remediation Center.": (
@@ -363,6 +364,62 @@ TR: dict[str, str] = {
     "permission-denied; an administrator is needed for full coverage.": "Standart kullanıcı "
     "olarak çalışıyor. Sınırlı denetimler kısmi veya izin reddedildi olarak raporlanacak; tam "
     "kapsam için yönetici gerekir.",
+    # --- plain-language results -------------------------------------------
+    "Start a scan to see whether this computer has security problems.": (
+        "Bu bilgisayarda güvenlik sorunu olup olmadığını görmek için bir tarama başlatın."
+    ),
+    "{n} check(s) could not be completed, so those areas remain unknown.": (
+        "{n} denetim tamamlanamadı; o alanların durumu bilinmiyor."
+    ),
+    "{n} threat(s) found": "{n} tehdit bulundu",
+    "Deal with these first. Each card below says what was found and what to do.": (
+        "Önce bunlarla ilgilenin. Aşağıdaki her kart neyin bulunduğunu ve ne yapmanız "
+        "gerektiğini anlatıyor."
+    ),
+    "{n} important security problem(s) found": "{n} önemli güvenlik sorunu bulundu",
+    "No threat was detected, but these weaknesses should be fixed soon.": (
+        "Tehdit tespit edilmedi, ancak bu zayıflıklar yakında giderilmeli."
+    ),
+    "No serious problem found": "Ciddi bir sorun bulunmadı",
+    "{n} recommendation(s) can make this computer safer.": (
+        "{n} öneri bu bilgisayarı daha güvenli hale getirebilir."
+    ),
+    "No problem found in the checked areas": "Denetlenen alanlarda sorun bulunmadı",
+    "This is not a guarantee that the computer is clean.": (
+        "Bu, bilgisayarın tamamen temiz olduğunun garantisi değildir."
+    ),
+    "Critical": "Kritik",
+    "High": "Yüksek",
+    "Medium": "Orta",
+    "Low": "Düşük",
+    "Info": "Bilgi",
+    "Threat": "Tehdit",
+    "Suspicious sign": "Şüpheli belirti",
+    "Security setting": "Güvenlik ayarı",
+    "Vulnerability": "Güvenlik açığı",
+    "Information": "Bilgi",
+    "Details": "Ayrıntılar",
+    "What to do:": "Ne yapmalısınız:",
+    "Affected: {r}": "Etkilenen: {r}",
+    "Start a scan": "Tarama başlat",
+    "New scan": "Yeni tarama",
+    "Threats": "Tehdit",
+    "Important problems": "Önemli sorun",
+    "Recommendations": "Öneri",
+    "Checks not completed": "Tamamlanamayan denetim",
+    "What was found": "Bulunanlar",
+    "What could not be checked": "Denetlenemeyenler",
+    "Show technical details": "Teknik ayrıntıları göster",
+    "Hide technical details": "Teknik ayrıntıları gizle",
+    "No problems were found in the checks that completed.": (
+        "Tamamlanan denetimlerde sorun bulunmadı."
+    ),
+    "Run ALBIZ as administrator to complete these checks.": (
+        "Bu denetimleri tamamlamak için ALBIZ'i yönetici olarak çalıştırın."
+    ),
+    "ALBIZ could not look at these areas. That does not mean they are safe.": (
+        "ALBIZ bu alanlara bakamadı. Bu, güvenli oldukları anlamına gelmez."
+    ),
     # --- module titles -----------------------------------------------------
     "System inventory": "Sistem envanteri",
     "Defender health": "Defender sağlığı",

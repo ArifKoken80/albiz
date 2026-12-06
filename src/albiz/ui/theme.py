@@ -115,6 +115,29 @@ QHeaderView::section {{
 }}
 QToolTip {{ background: {text}; color: {panel}; border: 1px solid {gold}; padding: 4px; }}
 QMessageBox, QDialog {{ background: {bg}; }}
+QScrollArea#plainScroll {{ background: transparent; border: none; }}
+QFrame#verdict {{
+    background: {panel}; border: 1px solid {border}; border-radius: 12px;
+}}
+QLabel#verdictHeadline {{
+    font-family: "Segoe UI Semibold", "Segoe UI"; font-size: 18pt;
+}}
+QLabel#verdictDetail {{ color: {text}; font-size: 10.5pt; }}
+QLabel#statValue {{ font-family: "Segoe UI Semibold", "Segoe UI"; font-size: 22pt; }}
+QLabel#statLabel {{ color: {muted}; font-size: 9pt; }}
+QLabel#sectionTitle {{
+    font-family: "Segoe UI Semibold", "Segoe UI"; font-size: 12.5pt; margin-top: 8px;
+}}
+QFrame#issue {{ background: {panel}; border: 1px solid {border}; border-radius: 10px; }}
+QLabel#issueTitle {{ font-family: "Segoe UI Semibold", "Segoe UI"; font-size: 12pt; }}
+QLabel#issueText {{ font-size: 10pt; }}
+QLabel#issueMeta, QLabel#gapText {{ color: {muted}; font-size: 9pt; }}
+QLabel#gapText {{ color: {text}; font-size: 10pt; }}
+QPushButton#link {{
+    background: transparent; border: none; color: {accent_dim}; padding: 2px 4px;
+    text-decoration: underline;
+}}
+QPushButton#link:hover {{ color: {gold}; background: transparent; }}
 """.format(**COLORS)
 
 

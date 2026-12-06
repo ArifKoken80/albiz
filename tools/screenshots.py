@@ -36,6 +36,7 @@ from albiz.domain.enums import (  # noqa: E402
 )
 from albiz.domain.models import (  # noqa: E402
     CoverageRecord,
+    Evidence,
     Finding,
     ModuleResult,
     ScanProfile,
@@ -78,6 +79,25 @@ def demo_session(adapter: WindowsPlatformAdapter) -> ScanSession:
                       _cov("defender", "exclusions", "Exclusions", PART,
                            why="Defender hides exclusions from non-administrators; "
                                "run ALBIZ elevated")),
+            evidence=(
+                Evidence(evidence_id="demo-evidence", source="wmi:MSFT_MpThreatDetection",
+                         collector="defender", description="Defender threat detection record"),
+            ),
+            findings=(
+                Finding(
+                    title="Unresolved threat: Virus:DOS/EICAR_Test_File",
+                    description="Microsoft Defender reports Virus:DOS/EICAR_Test_File with "
+                    "status 'Quarantine failed'.",
+                    category="malware", kind=FindingKind.DETECTION, severity=Severity.HIGH,
+                    confidence=Confidence.HIGH, detection_source="defender",
+                    affected_resource=r"C:\Users\demo\Downloads\eicar.com",
+                    evidence_ids=("demo-evidence",),
+                    explanation="Detected by Microsoft Defender (threat id 2147519003); "
+                    "remediation status: Quarantine failed. First detected 2026-12-06 09:12.",
+                    recommended_action="Open Windows Security > Protection history and "
+                    "remediate; isolate the host if the threat executed.",
+                ),
+            ),
         ),
         ModuleResult(
             module_id="security_config", started_at=T, finished_at=T,
@@ -158,7 +178,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         ctx = build_context(AppPaths(Path(tmp)), Settings(), adapter)
         win = MainWindow(ctx, TaskRunner(1), auto_report=False)
-        win.resize(1280, 800)
+        win.resize(1280, int(os.environ.get("ALBIZ_SHOT_H", "800")))
         session = demo_session(adapter)
         for page in (win.dashboard, win.findings, win.risk):
             page.apply_scan(session)

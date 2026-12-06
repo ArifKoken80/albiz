@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Results in plain language
+- The Dashboard now leads with the outcome: one verdict sentence ("1 threat
+  found", "No problem found in the checked areas — not a guarantee"), counters
+  for threats, important problems, recommendations and incomplete checks, and a
+  card per finding saying what it is, why it matters and what to do. Areas that
+  could not be checked are listed with the reason. The technical cards moved
+  behind "Show technical details". After a scan the results open automatically.
+
 ### Turkish interface
 - The interface is available in Turkish: menus, pages, buttons, tables, states,
   severities, module names and verdicts. "Automatic" follows the Windows display

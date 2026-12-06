@@ -288,3 +288,31 @@ def test_tf_nested_lists_and_titles_with_separators() -> None:
         )
     finally:
         i18n.set_language("en")
+
+
+def test_verdict_wording_is_honest() -> None:
+    from datetime import UTC, datetime
+
+    from albiz.application.coverage import CoverageReport
+    from albiz.domain.enums import Confidence, FindingKind, Severity
+    from albiz.domain.models import Finding
+    from albiz.ui.results import verdict_for
+
+    def finding(kind: FindingKind, sev: Severity) -> Finding:
+        return Finding(
+            title="x", description="", category="c", kind=kind, severity=sev,
+            confidence=Confidence.HIGH, detection_source="m", affected_resource="",
+            evidence_ids=("e",), explanation="", recommended_action="",
+            first_seen=datetime(2026, 1, 1, tzinfo=UTC), last_seen=datetime(2026, 1, 1, tzinfo=UTC),
+        )  # fmt: skip
+
+    full = CoverageReport.__new__(CoverageReport)
+    object.__setattr__(full, "gaps", ())
+    assert verdict_for([], None).headline == "No scan yet"
+    clean = verdict_for([], full)
+    assert clean.headline == "No problem found in the checked areas"
+    assert "not a guarantee" in clean.detail
+    threat = verdict_for([finding(FindingKind.DETECTION, Severity.HIGH)], full)
+    assert threat.headline == "1 threat(s) found"
+    weak = verdict_for([finding(FindingKind.MISCONFIGURATION, Severity.HIGH)], full)
+    assert weak.headline == "1 important security problem(s) found"

@@ -100,6 +100,15 @@ class TestScanFlow:
         assert cards["coverage"].value.text() == "10% weighted"
         assert "6 / 10 checks completed" in cards["coverage"].note.text()
         assert "not treated as passed" in window.progress.status.text()
+        # results come first, in plain language
+        assert window.stack.currentWidget() is window.dashboard
+        dash = window.dashboard
+        assert dash.banner.headline.text() == "1 important security problem(s) found"
+        assert "could not be completed" in dash.banner.detail.text()
+        assert dash.tiles["problems"].value.text() == "1"
+        assert dash.tiles["threats"].value.text() == "0"
+        assert dash.issues.count() == 1
+        assert dash.gaps.isVisibleTo(dash)
 
     def test_cancel_scan(self, qtbot: Any, tmp_path: Path, runner: TaskRunner) -> None:
         class SlowInventory(FakeInventory):
@@ -200,6 +209,8 @@ class TestMainWindow:
             window.show_page("nope")
 
     def test_dashboard_never_shows_secure_without_scan(self, window: MainWindow) -> None:
+        assert window.dashboard.banner.headline.text() == "No scan yet"
+        assert window.dashboard.tiles["threats"].value.text() == "—"
         dash = window.pages["dashboard"]
         texts = " ".join(c.value.text() for c in dash.cards.values()).lower()  # type: ignore[attr-defined]
         assert "not assessed" in texts and "no scan yet" in texts

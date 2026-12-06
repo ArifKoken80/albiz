@@ -306,3 +306,29 @@ class TestDefenderOption:
         page.table.item(row, 0).setCheckState(Qt.CheckState.Unchecked)
         assert not page.defender_scan.isEnabled() and not page.defender_scan.isChecked()
         assert not page.build_profile().defender_quick_scan
+
+
+def test_last_saved_scan_is_shown_after_restart(
+    qtbot: Any, tmp_path: Path, runner: TaskRunner
+) -> None:
+    from tests.unit.test_reporting import sample
+
+    from albiz.reporting.writer import write_bundle
+
+    ctx = make_ctx(tmp_path)
+    write_bundle(sample().model_copy(update={"host": ctx.host}), ctx.report_dir, pdf=False)
+    w = MainWindow(ctx, runner, fake_registry())
+    qtbot.addWidget(w)
+    assert w.dashboard.banner.headline.text() != "No scan yet"
+    assert "Saved result from" in w.dashboard.host_line.text()
+
+    # a report from another computer is not presented as this one's
+    other = make_ctx(tmp_path / "other")
+    foreign = sample()
+    foreign = foreign.model_copy(
+        update={"host": foreign.host.model_copy(update={"hostname": "OTHER-PC"})}
+    )
+    write_bundle(foreign, other.report_dir, pdf=False)
+    w2 = MainWindow(other, runner, fake_registry())
+    qtbot.addWidget(w2)
+    assert w2.dashboard.banner.headline.text() == "No scan yet"

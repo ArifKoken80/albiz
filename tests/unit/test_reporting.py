@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -83,7 +84,7 @@ class TestHtml:
 class TestBundle:
     def test_write_and_verify(self, tmp_path: Path) -> None:
         b = write_bundle(sample(), tmp_path, pdf=False)
-        assert set(b.files) == {"report.json", "report.html"}
+        assert set(b.files) == {"report.json", "report.html", "session.json"}
         assert (b.folder / SUMS).is_file()
         assert set(verify_bundle(b.folder).values()) == {"ok"}
         data = json.loads((b.folder / "report.json").read_text(encoding="utf-8"))
@@ -96,7 +97,12 @@ class TestBundle:
         (b.folder / "report.html").unlink()
         (b.folder / "extra.txt").write_text("x", encoding="utf-8")
         r = verify_bundle(b.folder)
-        assert r == {"report.json": "modified", "report.html": "missing", "extra.txt": "unlisted"}
+        assert r == {
+            "report.json": "modified",
+            "report.html": "missing",
+            "session.json": "ok",
+            "extra.txt": "unlisted",
+        }
 
     def test_path_traversal_rejected(self, tmp_path: Path) -> None:
         b = write_bundle(sample(), tmp_path, pdf=False)
@@ -166,3 +172,25 @@ class TestPages:
         (b.folder / "report.json").write_text("{}", encoding="utf-8")
         assert (p.verify_selected() or {})["report.json"] == "modified"
         assert "FAILED" in p.status.text()
+
+
+class TestSavedSession:
+    def test_latest_session_round_trips(self, tmp_path: Path) -> None:
+        from albiz.reporting.writer import SESSION, load_latest_session
+
+        assert load_latest_session(tmp_path / "none") is None
+        first = write_bundle(sample(), tmp_path, pdf=False)
+        s = sample("2")
+        s = s.model_copy(update={"finished_at": datetime(2030, 1, 1, tzinfo=UTC)})
+        write_bundle(s, tmp_path, pdf=False)
+        loaded = load_latest_session(tmp_path)
+        assert loaded == s
+        assert verify_bundle(first.folder)[SESSION] == "ok"
+
+    def test_tampered_session_is_skipped(self, tmp_path: Path) -> None:
+        from albiz.reporting.writer import SESSION, load_latest_session
+
+        b = write_bundle(sample(), tmp_path, pdf=False)
+        path = b.folder / SESSION
+        path.write_text(path.read_text(encoding="utf-8").replace("high", "low"), "utf-8")
+        assert load_latest_session(tmp_path) is None

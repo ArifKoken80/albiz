@@ -4,6 +4,7 @@ Bundle layout: reports/<UTC timestamp>_<session8>/
     report.json   source of truth
     report.html   self-contained, no scripts
     report.pdf    rendered from the HTML (needs Qt GUI; skipped with a note if unavailable)
+    session.json  the full scan session, so the GUI can show the last result again
     SHA256SUMS    "<sha256>  <file>" lines (sha256sum format)
 
 The hashes detect accidental or naive modification. They are not a signature:
@@ -26,7 +27,8 @@ from albiz.reporting.model import build_report
 
 log = logging.getLogger("albiz.reporting")
 SUMS = "SHA256SUMS"
-FILES = ("report.json", "report.html", "report.pdf")
+SESSION = "session.json"
+FILES = ("report.json", "report.html", "report.pdf", SESSION)
 
 
 @dataclass
@@ -51,6 +53,7 @@ def write_bundle(session: ScanSession, reports_dir: Path, pdf: bool = True) -> R
     (folder / "report.json").write_text(
         json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8"
     )
+    (folder / SESSION).write_text(session.model_dump_json(), encoding="utf-8")
     html = render_html(data)
     (folder / "report.html").write_text(html, encoding="utf-8")
     if pdf:
@@ -92,3 +95,25 @@ def verify_bundle(folder: Path) -> dict[str, str]:
         if p.name != SUMS and p.name not in result:
             result[p.name] = "unlisted"
     return result
+
+
+def load_latest_session(reports_dir: Path) -> ScanSession | None:
+    """The newest saved session whose checksum still matches, or None.
+
+    Folder names start with a UTC timestamp, so name order is time order. A
+    session that was edited, truncated or written by an incompatible version is
+    skipped rather than shown.
+    """
+    if not reports_dir.is_dir():
+        return None
+    for folder in sorted((p for p in reports_dir.iterdir() if p.is_dir()), reverse=True):
+        if not (folder / SESSION).is_file():
+            continue
+        try:
+            if verify_bundle(folder).get(SESSION) != "ok":
+                log.warning("saved session in %s fails its checksum; skipped", folder.name)
+                continue
+            return ScanSession.model_validate_json((folder / SESSION).read_bytes())
+        except (OSError, ValueError) as exc:
+            log.warning("saved session in %s not loaded: %s", folder.name, exc)
+    return None

@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Results in plain language
+- The last result is shown again after a restart. Each report bundle now also
+  holds `session.json` (listed in `SHA256SUMS`); at start-up the newest one whose
+  checksum matches and whose host name is this computer's is loaded and labelled
+  as a saved result. Tampered or foreign sessions are skipped.
 - The Dashboard now leads with the outcome: one verdict sentence ("1 threat
   found", "No problem found in the checked areas — not a guarantee"), counters
   for threats, important problems, recommendations and incomplete checks, and a

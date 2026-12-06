@@ -127,6 +127,7 @@ class DashboardPage(Page):
         self._runner = runner
         self._worker: TaskWorker | None = None
         self._has_scan = False
+        self._host_text = ""
 
         scroll = QScrollArea()
         scroll.setObjectName("plainScroll")
@@ -241,7 +242,8 @@ class DashboardPage(Page):
     # ---------------------------------------------------------------- state
 
     def apply_state(self, s: DashboardState) -> None:
-        self.host_line.setText(f"{s.hostname} · {s.os_label} · {s.host_note}")
+        self._host_text = f"{s.hostname} · {s.os_label} · {s.host_note}"
+        self.host_line.setText(self._host_text)
         if not self._has_scan:
             self.banner.show_verdict(verdict_for([], None), t("Start a scan"))
             for tile in self.tiles.values():
@@ -270,8 +272,11 @@ class DashboardPage(Page):
             t("Rules: {label}", label=s.rule_version or current_rule_label()),
         )
 
-    def apply_scan(self, session: ScanSession) -> None:
-        """Show the outcome of a finished (or cancelled) scan, conservatively."""
+    def apply_scan(self, session: ScanSession, restored: bool = False) -> None:
+        """Show the outcome of a finished (or cancelled) scan, conservatively.
+
+        ``restored``: the session was loaded from a saved report, so say how old it is.
+        """
         s = summarize(session)
         cov = assess_coverage(session)
         risk = assess_risk(session, cov)
@@ -279,6 +284,12 @@ class DashboardPage(Page):
         c = self.cards
         when = (session.finished_at or session.created_at).astimezone().strftime("%Y-%m-%d %H:%M")
         c["last_scan"].set(when, f"{t(session.profile.kind.value)} · {t(session.state.value)}")
+        note = (
+            " · " + t("Saved result from {when}; run a new scan for the current state.", when=when)
+            if restored
+            else ""
+        )
+        self.host_line.setText(self._host_text + note)
         c["assessment"].set(
             t(VERDICT_LABELS[s.verdict]),
             t(

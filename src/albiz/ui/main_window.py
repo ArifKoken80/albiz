@@ -25,6 +25,7 @@ from albiz.domain.enums import PrivilegeLevel
 from albiz.domain.models import ScanSession
 from albiz.remediation.engine import RemediationEngine, is_elevated
 from albiz.remediation.ops import SystemOps, WindowsSystemOps
+from albiz.reporting.writer import load_latest_session
 from albiz.ui.i18n import t
 from albiz.ui.logo import app_icon, mark_pixmap
 from albiz.ui.ornament import OrnamentSidebar
@@ -123,6 +124,18 @@ class MainWindow(QMainWindow):
         self.dashboard.new_scan_requested.connect(lambda: self.show_page("new_scan"))
         self.dashboard.finding_requested.connect(self._open_finding)
         self._set_status(t("No scan active"))
+        self._restore_last_scan(ctx)
+
+    def _restore_last_scan(self, ctx: AppContext) -> None:
+        """Show the newest saved result again, so a restart does not hide it."""
+        session = load_latest_session(ctx.report_dir)
+        if session is None or session.host.hostname != ctx.host.hostname:
+            return  # a report copied from another computer must not look like this one's
+        self.dashboard.apply_scan(session, restored=True)
+        self.findings.apply_scan(session)
+        self.risk.apply_scan(session)
+        self.remediation.apply_scan(session)
+        self._set_status(t("Showing the last saved scan {id}", id=session.session_id[:8]))
 
     def _open_finding(self, finding_id: str) -> None:
         self.findings.select(finding_id)

@@ -535,4 +535,8 @@ TR: dict[str, str] = {
     "missing": "eksik",
     "unlisted": "listede yok",
     "invalid name": "geçersiz ad",
+    "Showing the last saved scan {id}": "Son kaydedilen tarama gösteriliyor: {id}",
+    "Saved result from {when}; run a new scan for the current state.": (
+        "{when} tarihli kayıtlı sonuç; güncel durum için yeni tarama yapın."
+    ),
 }

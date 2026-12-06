@@ -141,3 +141,150 @@ def test_elevation_advice_translated() -> None:
         advice.add(compatibility._elevation_advice(host))  # type: ignore[arg-type]
     assert len(advice) == 3
     assert [a for a in advice if a not in TR] == []
+
+
+# --- texts written by the assessment modules ---------------------------------
+
+FINDING_FIELDS = {
+    "title",
+    "description",
+    "explanation",
+    "recommended_action",
+    "action",
+    "expected",
+    "observed",
+    "why",
+}
+SRC_DIR = UI_DIR.parent
+
+
+def _template(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        out, i = "", 0
+        for part in node.values:
+            if isinstance(part, ast.Constant):
+                out += str(part.value)
+            else:
+                out += "{" + str(i) + "}"
+                i += 1
+        return out
+    return None
+
+
+def _module_texts() -> Iterator[tuple[str, str]]:
+    for path in sorted(SRC_DIR.rglob("*.py")):
+        if "ui" in path.relative_to(SRC_DIR).parts or path.name == "__main__.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Name) and node.func.id == "Rule":
+                # Defender rules: title, why, action are positional (0, 6, 7)
+                for arg in node.args[0:1] + node.args[6:8]:
+                    text = _template(arg)
+                    if text:
+                        yield path.name, text
+            for kw in node.keywords:
+                if kw.arg not in FINDING_FIELDS:
+                    continue
+                text = _template(kw.value)
+                if text and " " in text and any(c.isalpha() for c in text):
+                    yield path.name, text
+
+
+def _coverage_texts() -> Iterator[tuple[str, str]]:
+    """Check titles (step tables) and coverage reasons (chk.set / counted)."""
+    positional = {"check": 1, "set": 1, "counted": 2}
+    for path in sorted((SRC_DIR / "modules").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Tuple)
+                and len(node.elts) == 3
+                and isinstance(node.elts[0], ast.Constant)
+                and isinstance(node.elts[0].value, str)
+                and node.elts[0].value.isidentifier()
+                and isinstance(node.elts[1], ast.Constant)
+                and isinstance(node.elts[1].value, str)
+                and isinstance(node.elts[2], ast.Name | ast.Attribute)
+            ):
+                yield path.name, node.elts[1].value
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                index = positional.get(node.func.attr)
+                if index is None:
+                    continue
+                values = list(node.args[index : index + 1])
+                values += [k.value for k in node.keywords if k.arg == "reason_if_partial"]
+                for value in values:
+                    text = _template(value)
+                    if text and any(c.isalpha() for c in text):
+                        yield path.name, text
+
+
+def test_every_check_title_and_coverage_reason_translated() -> None:
+    from albiz.ui.locale_tr import TR
+    from albiz.ui.locale_tr_findings import TR_FINDINGS
+
+    texts = list(_coverage_texts())
+    assert len(texts) > 80
+    missing = sorted({f"{n}: {x!r}" for n, x in texts if x not in TR_FINDINGS and x not in TR})
+    assert not missing, "\n".join(missing)
+
+
+def test_every_module_text_has_a_turkish_entry() -> None:
+    from albiz.ui.locale_tr_findings import TR_FINDINGS
+
+    texts = list(_module_texts())
+    assert len(texts) > 200
+    missing = sorted({f"{name}: {text!r}" for name, text in texts if text not in TR_FINDINGS})
+    assert not missing, "\n".join(missing)
+
+
+def test_finding_placeholders_match() -> None:
+    from albiz.ui.locale_tr_findings import TR_FINDINGS
+
+    assert [k for k, v in TR_FINDINGS.items() if _fields(k) != _fields(v)] == []
+
+
+def test_tf_fills_slots_and_falls_back() -> None:
+    try:
+        i18n.set_language("tr")
+        assert i18n.tf("Guest account is enabled") == "Konuk hesabı etkin"
+        assert i18n.tf(r"PID 42 runs from C:\Temp\a b.exe.") == (
+            r"PID 42, C:\Temp\a b.exe konumundan çalışıyor."
+        )
+        # values move to where Turkish word order needs them
+        assert i18n.tf("Event 4732 at 09:00: bob added by alice.") == (
+            "Olay 4732, 09:00: bob, alice tarafından eklendi."
+        )
+        # several sentences: known ones are translated, unknown ones kept
+        mixed = "Windows 11 is supported until 2027-10-12. Some vendor remark."
+        assert i18n.tf(mixed) == (
+            "Windows 11, 2027-10-12 tarihine kadar destekleniyor. Some vendor remark."
+        )
+        assert i18n.tf("text no template knows") == "text no template knows"
+        assert i18n.tf("") == ""
+        i18n.set_language("en")
+        assert i18n.tf("Guest account is enabled") == "Guest account is enabled"
+    finally:
+        i18n.set_language("en")
+
+
+def test_tf_nested_lists_and_titles_with_separators() -> None:
+    try:
+        i18n.set_language("tr")
+        text = (
+            "Coverage 90%. Largest gaps: event_log: Security log (logons, accounts, log "
+            "clearing) (partial); defender: Exclusions (partial)."
+        )
+        assert i18n.tf(text) == (
+            "Kapsam %90. En büyük boşluklar: event_log: Güvenlik günlüğü (oturumlar, hesaplar, "
+            "günlük temizleme) (kısmi); defender: Dışlamalar (kısmi)."
+        )
+        assert (
+            i18n.tf("3 finding(s); strongest: Guest account is enabled (high, medium confidence).")
+            == "3 bulgu; en güçlüsü: Konuk hesabı etkin (yüksek, orta güven)."
+        )
+    finally:
+        i18n.set_language("en")

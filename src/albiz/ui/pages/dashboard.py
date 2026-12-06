@@ -30,7 +30,7 @@ from albiz.application.self_check import SelfCheckReport, SelfCheckTask
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.domain.enums import AssessmentVerdict, CoverageState, ElevationType, SupportStatus
 from albiz.domain.models import ScanSession
-from albiz.ui.i18n import t
+from albiz.ui.i18n import t, tf
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
@@ -93,7 +93,7 @@ def state_from_context(ctx: AppContext) -> DashboardState:
         hostname=h.hostname,
         host_note=f"{role} · {h.architecture} · {privilege}",
         os_label=h.os_name,
-        os_note=f"{version} · {lc.explanation}",
+        os_note=f"{version} · {tf(lc.explanation)}",
         os_color=SUPPORT_COLORS[lc.status],
     )
 
@@ -203,7 +203,7 @@ class DashboardPage(Page):
         c["coverage"].set(
             t("{p}% weighted", p=f"{cov.percent:.0f}"),
             t("{done} / {total} checks completed", done=s.completed_checks, total=s.total_checks)
-            + (" · " + t("largest gap: {title}", title=cov.gaps[0].title) if cov.gaps else ""),
+            + (" · " + t("largest gap: {title}", title=tf(cov.gaps[0].title)) if cov.gaps else ""),
             COLORS["medium"] if cov.gaps else None,
         )
 
@@ -242,7 +242,7 @@ class DashboardPage(Page):
         for row, chk in enumerate(report.checks):
             state = QTableWidgetItem(t(chk.state.value))
             state.setForeground(QColor(STATE_COLORS[chk.state]))
-            self.table.setItem(row, 0, QTableWidgetItem(chk.title))
+            self.table.setItem(row, 0, QTableWidgetItem(tf(chk.title)))
             self.table.setItem(row, 1, state)
             self.table.setItem(row, 2, QTableWidgetItem(chk.detail))
         self.table.resizeColumnToContents(0)

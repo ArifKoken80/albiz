@@ -6,7 +6,11 @@
 - The interface is available in Turkish: menus, pages, buttons, tables, states,
   severities, module names and verdicts. "Automatic" follows the Windows display
   language; change it under Settings or with `[ui] language` in albiz.toml (takes
-  effect on restart). Finding texts and reports stay English for now.
+  effect on restart).
+- In Turkish mode finding titles, descriptions, explanations and recommended actions,
+  check names, coverage reasons and the risk summary are translated for display.
+  Modules still write English; the interface matches their text against translation
+  templates and shows the original when none fits. Reports stay English.
 
 ### Comparing scans
 - Compare two saved reports in Reports & History or with `--compare A B`: new

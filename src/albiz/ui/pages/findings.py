@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from albiz.domain.enums import Severity
 from albiz.domain.models import Evidence, Finding, ScanSession
-from albiz.ui.i18n import t
+from albiz.ui.i18n import t, tf
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
 
@@ -44,14 +44,14 @@ def finding_html(f: Finding, module_id: str, evidence: list[Evidence]) -> str:
         return escape("" if v is None else str(v))
 
     parts = [
-        f"<h3>{e(f.title)}</h3>",
+        f"<h3>{e(tf(f.title))}</h3>",
         f"<p><b>{e(t(f.severity.value))}</b> {e(t('severity'))} · "
         f"<b>{e(t(f.confidence.value))}</b> {e(t('confidence'))}"
         f" · {e(t(f.kind.value))} · {e(f.category)} · {e(t('module'))} {e(module_id)}</p>",
         f"<p><b>{e(t('Resource:'))}</b> {e(f.affected_resource)}</p>",
-        f"<p>{e(f.description)}</p>",
-        f"<p><b>{e(t('Why it matters:'))}</b> {e(f.explanation)}</p>",
-        f"<p><b>{e(t('Recommended action:'))}</b> {e(f.recommended_action)}</p>",
+        f"<p>{e(tf(f.description))}</p>",
+        f"<p><b>{e(t('Why it matters:'))}</b> {e(tf(f.explanation))}</p>",
+        f"<p><b>{e(t('Recommended action:'))}</b> {e(tf(f.recommended_action))}</p>",
         f"<p><b>{e(t('First seen:'))}</b> {e(f.first_seen.isoformat())} · "
         f"<b>{e(t('Status:'))}</b> {e(t(f.status.value))}</p>",
         f"<h4>{e(t('Evidence'))}</h4>",
@@ -139,7 +139,7 @@ class FindingsPage(Page):
                     sev,
                     QTableWidgetItem(t(f.confidence.value)),
                     QTableWidgetItem(t(f.kind.value)),
-                    QTableWidgetItem(f.title),
+                    QTableWidgetItem(tf(f.title)),
                     QTableWidgetItem(f.affected_resource),
                 )
             ):

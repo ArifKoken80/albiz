@@ -29,7 +29,7 @@ from albiz.application.risk import assess_risk
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.domain.enums import CoverageState, SessionState
 from albiz.domain.models import ModuleResult, ScanSession
-from albiz.ui.i18n import t
+from albiz.ui.i18n import t, tf
 from albiz.ui.pages.dashboard import STATE_COLORS
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
@@ -186,7 +186,7 @@ class ScanProgressPage(Page):
             _cell(self.modules, row, 3).setText(
                 t("{c} check(s), {n} finding(s)", c=len(event.result.coverage), n=n)
                 if state is not CoverageState.UNSUPPORTED
-                else event.result.coverage[0].reason
+                else tf(event.result.coverage[0].reason)
             )
             self._append_result(event.result)
 
@@ -202,7 +202,7 @@ class ScanProgressPage(Page):
         for c in result.coverage:
             row = self.checks.rowCount()
             self.checks.insertRow(row)
-            detail = c.reason
+            detail = tf(c.reason)
             if c.items_total is not None:
                 detail = (detail + " · " if detail else "") + (
                     t("{done}/{total} items", done=c.items_inspected, total=c.items_total)
@@ -212,7 +212,7 @@ class ScanProgressPage(Page):
             for col, item in enumerate(
                 (
                     QTableWidgetItem(c.module_id),
-                    QTableWidgetItem(c.title),
+                    QTableWidgetItem(tf(c.title)),
                     st,
                     QTableWidgetItem(detail),
                 )
@@ -224,7 +224,7 @@ class ScanProgressPage(Page):
             sev = QTableWidgetItem(t(f.severity.value))
             sev.setForeground(QColor(_SEVERITY_COLORS[f.severity.value]))
             for col, item in enumerate(
-                (sev, QTableWidgetItem(t(f.confidence.value)), QTableWidgetItem(f.title),
+                (sev, QTableWidgetItem(t(f.confidence.value)), QTableWidgetItem(tf(f.title)),
                  QTableWidgetItem(f.affected_resource))
             ):  # fmt: skip
                 self.findings.setItem(row, col, item)

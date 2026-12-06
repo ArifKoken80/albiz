@@ -33,6 +33,10 @@ Read this before relying on any ALBIZ result.
 ## Scope
 - x64 only; no ARM64. No Server Core or headless GUI mode (the CLI works).
 - The user interface is available in English and Turkish (Settings > Interface language,
-  or `[ui] language` in albiz.toml). Finding texts, module messages, OS lifecycle
-  notes and reports are still English only.
+  or `[ui] language` in albiz.toml). In Turkish mode finding texts, check names,
+  coverage reasons and the risk summary are shown in Turkish as well; values inside
+  them (paths, account names, Defender status words) stay as reported.
+- Reports (JSON, HTML, PDF) stay English in every mode: they are the evidence record
+  and must read the same for every reviewer. Error details from Windows (exception
+  messages) and the names of rules in signed rule packages are not translated.
 - Builds are not reproducible byte for byte.

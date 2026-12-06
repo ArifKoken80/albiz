@@ -15,7 +15,7 @@ from albiz.application.coverage import assess_coverage
 from albiz.application.risk import assess_risk
 from albiz.application.summary import VERDICT_LABELS
 from albiz.domain.models import ScanSession
-from albiz.ui.i18n import t
+from albiz.ui.i18n import t, tf
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 
@@ -76,18 +76,18 @@ class RiskPage(Page):
             t("{n} incomplete check(s)", n=len(cov.gaps)),
             COLORS["medium"] if cov.gaps else None,
         )
-        self.explanation.setText(risk.explanation)
+        self.explanation.setText(tf(risk.explanation))
         self.factors.setRowCount(len(risk.factors))
         for row, f in enumerate(risk.factors):
             for col, text in enumerate(
-                (t(f.name), f"+{f.contribution:.1f}", str(len(f.finding_ids)), f.explanation)
+                (t(f.name), f"+{f.contribution:.1f}", str(len(f.finding_ids)), tf(f.explanation))
             ):
                 self.factors.setItem(row, col, QTableWidgetItem(text))
         self.gaps.setRowCount(len(cov.gaps))
         for row, g in enumerate(cov.gaps):
             module, _, _ = g.check_id.partition(".")
             for col, text in enumerate(
-                (module, g.title, t(g.state.value), f"{g.lost_weight:.1f}%", g.reason)
+                (module, tf(g.title), t(g.state.value), f"{g.lost_weight:.1f}%", tf(g.reason))
             ):
                 self.gaps.setItem(row, col, QTableWidgetItem(text))
         for table, stretch in ((self.factors, 3), (self.gaps, 4)):

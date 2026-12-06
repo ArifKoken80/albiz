@@ -29,7 +29,7 @@ from albiz.application.catalog import MODULES, MODULES_BY_ID, AdminNeed, Impact,
 from albiz.application.context import AppContext
 from albiz.domain.enums import PrivilegeLevel, ScanMode, ScanProfileKind, TargetRole
 from albiz.domain.models import ScanProfile, ScanSession
-from albiz.ui.i18n import t
+from albiz.ui.i18n import t, tf
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 
@@ -60,7 +60,7 @@ class NewScanPage(Page):
             t("Target"),
             f"{host.hostname} — {host.os_name}",
             f"{t(host.role.value)} · {t('build {n}', n=host.os_build)} · "
-            f"{ctx.compatibility.lifecycle.explanation}",
+            f"{tf(ctx.compatibility.lifecycle.explanation)}",
         )
         self.root.addWidget(target)
 

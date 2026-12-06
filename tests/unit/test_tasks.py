@@ -38,7 +38,7 @@ class TestSelfCheck:
         assert states["media_writable"] is CoverageState.COMPLETED
         assert states["config"] is CoverageState.COMPLETED
         assert states["rules"] is CoverageState.COMPLETED  # bundled rules compile
-        # integrity is not implemented: must never be reported as passed
+        # no PROGRAM.SHA256SUMS (source checkout): must never be reported as passed
         assert states["integrity"] is CoverageState.UNSUPPORTED
         assert not report.ok
         assert progress[-1] == 1.0 and progress == sorted(progress)

@@ -3,11 +3,11 @@
 **Portable Endpoint Security & Threat Assessment Platform**
 *Inspect. Detect. Defend.*
 
-> **Status: early development (Phase 12 — signed rule updates).** ALBIZ is **not** production-ready.
+> **Status: early development (Phase 13 — portable packaging).** ALBIZ is **not** production-ready.
 > Inventory, Defender health, malware analysis and the endpoint audits (processes,
 > startup, network, accounts, security configuration, event logs), vulnerability
 > assessment, file integrity and the server profile are implemented, with weighted
-> coverage and an explainable risk score ([docs/risk-and-coverage.md](docs/risk-and-coverage.md)), saved as JSON/HTML/PDF reports with SHA-256 integrity files ([docs/reporting.md](docs/reporting.md)), and a small catalogue of approved, backed-up, reversible fixes ([docs/remediation.md](docs/remediation.md)). Extra rules come only from Ed25519-signed packages ([docs/updates.md](docs/updates.md)). Do not rely on it to assess real systems.
+> coverage and an explainable risk score ([docs/risk-and-coverage.md](docs/risk-and-coverage.md)), saved as JSON/HTML/PDF reports with SHA-256 integrity files ([docs/reporting.md](docs/reporting.md)), and a small catalogue of approved, backed-up, reversible fixes ([docs/remediation.md](docs/remediation.md)). Extra rules come only from Ed25519-signed packages ([docs/updates.md](docs/updates.md)). It builds into a portable `ALBIZ.exe` folder that runs from a USB stick without installation ([docs/packaging.md](docs/packaging.md)). Do not rely on it to assess real systems.
 
 ALBIZ is a defensive, USB-portable security assessment tool for authorized Windows
 workstations and servers. It orchestrates established engines (Microsoft Defender,

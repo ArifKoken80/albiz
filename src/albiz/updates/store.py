@@ -142,7 +142,7 @@ class RuleStore:
 
     def load(self, now: datetime | None = None) -> ActiveRules:
         bundled = load_bundled()
-        base = f"bundled · {bundled.digest[:8]}"
+        base = f"bundled {bundled.digest[:8]}"
         st = self.state()
         active = st.get("active")
         if not active:

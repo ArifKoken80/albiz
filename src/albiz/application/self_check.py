@@ -91,25 +91,41 @@ class SelfCheckTask:
         return CheckResult("config", "Configuration", CoverageState.COMPLETED, "valid")
 
     def _check_rules(self) -> CheckResult:
-        """Bundled rules must compile; external packages stay unloaded until signed (Phase 12)."""
-        from albiz.detection.rules import load_bundled
+        """Active rules (bundled + verified signed package) must compile."""
         from albiz.detection.yara_engine import YaraEngine
+        from albiz.updates.store import RuleStore
 
-        engine = YaraEngine(load_bundled())
-        detail = (
-            f"bundled rules: {engine.rule_count} YARA rules, digest {engine.rule_set.digest[:12]}"
-        )
-        rules = self._paths.rules
-        if rules.is_dir() and any(rules.iterdir()):
-            detail += "; files in rules/ are ignored until signed packages are supported"
+        active = RuleStore(self._paths.rules).load()
+        engine = YaraEngine(active.rule_set)
+        detail = f"{active.label}: {engine.rule_count} YARA rules"
+        if active.problem:
+            detail += f"; installed package not used: {active.problem}"
+            return CheckResult("rules", "Detection rules", CoverageState.PARTIAL, detail)
         return CheckResult("rules", "Detection rules", CoverageState.COMPLETED, detail)
 
     def _check_integrity(self) -> CheckResult:
+        from albiz.infra.integrity import verify_install
+
+        try:
+            result = verify_install(self._paths.root)
+        except FileNotFoundError as exc:
+            return CheckResult(
+                "integrity", "Program integrity", CoverageState.UNSUPPORTED, str(exc)
+            )
+        bad = {n: s for n, s in result.items() if s != "ok"}
+        if bad:
+            sample = ", ".join(f"{n} {s}" for n, s in list(bad.items())[:5])
+            return CheckResult(
+                "integrity",
+                "Program integrity",
+                CoverageState.ERROR,
+                f"{len(bad)} of {len(result)} program file(s) differ: {sample}",
+            )
         return CheckResult(
             "integrity",
-            "Package integrity",
-            CoverageState.UNSUPPORTED,
-            "signed manifest verification not implemented yet (Phase 12)",
+            "Program integrity",
+            CoverageState.COMPLETED,
+            f"{len(result)} program files match PROGRAM.SHA256SUMS (hashes, not a signature)",
         )
 
     def _check_python(self) -> CheckResult:

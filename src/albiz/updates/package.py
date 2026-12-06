@@ -58,7 +58,7 @@ class VerifiedPackage:
 
     @property
     def label(self) -> str:
-        return f"signed package v{self.manifest.version} · key {self.key_id[:8]}"
+        return f"signed package v{self.manifest.version}, key {self.key_id[:8]}"
 
 
 def key_id(public_key: Ed25519PublicKey) -> str:

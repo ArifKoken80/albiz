@@ -26,3 +26,22 @@ jobs:
           uv export --no-hashes --no-dev --no-emit-project --format requirements-txt -o runtime-reqs.txt
           uvx pip-audit --strict --progress-spinner off -r runtime-reqs.txt
         shell: bash
+
+  package:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Build portable ALBIZ (includes smoke test)
+        run: uv run python tools/build_portable.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ALBIZ-portable-win64
+          path: |
+            dist/ALBIZ-*-win64.zip
+            dist/ALBIZ-*-win64.zip.sha256
+          retention-days: 14

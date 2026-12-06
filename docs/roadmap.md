@@ -15,6 +15,6 @@
 | 10 | Reporting (JSON/HTML/PDF, integrity hash) | Done |
 | 11 | Assisted remediation | Done |
 | 12 | Signed hybrid updates | Done |
-| 13 | Portable packaging | Next |
-| 14 | Security & quality review | |
+| 13 | Portable packaging | Done |
+| 14 | Security & quality review | Next |
 | 15 | Release | |

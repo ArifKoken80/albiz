@@ -23,3 +23,4 @@ dist/
 /keys/
 # public trust anchors are meant to be committed
 !src/albiz/data/keys/
+packaging/version_info.txt

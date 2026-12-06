@@ -20,7 +20,21 @@ from albiz.infra.logging_setup import configure_logging
 from albiz.infra.paths import AppPaths, detect_app_root
 
 
+def _fix_streams() -> None:
+    """Windowed builds have no console (stdout is None); legacy code pages cannot print
+    every character. Neither may crash ALBIZ."""
+    import os
+
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name)
+        if stream is None:
+            setattr(sys, name, Path(os.devnull).open("w", encoding="utf-8"))  # noqa: SIM115
+        elif hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _fix_streams()
     parser = argparse.ArgumentParser(prog="albiz", description=f"{PRODUCT_NAME} — {TAGLINE}")
     parser.add_argument("--self-check", action="store_true", help="run self-check without GUI")
     parser.add_argument(
@@ -72,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--rules-status", action="store_true", help="show the active rule set and exit"
     )
+    parser.add_argument(
+        "--verify-install", action="store_true", help="check program files against the build"
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     args = parser.parse_args(argv)
 
@@ -88,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     log.info("%s %s - %s", PRODUCT_NAME, __version__, TAGLINE)
     log.info("app root: %s (writable=%s)", paths.root, writable)
 
+    if args.verify_install:
+        return _verify_install(paths.root)
     if args.self_check:
         report = SelfCheckTask(paths).run(TaskContext())
         for c in report.checks:
@@ -275,6 +294,25 @@ def _rules(ctx: AppContext, zip_path: str | None, online: bool) -> int:
     if active.problem:
         print(f"Installed package not used: {active.problem}")
     return 0
+
+
+def _verify_install(root: Path) -> int:
+    from albiz.infra.integrity import verify_install
+
+    try:
+        result = verify_install(root)
+    except FileNotFoundError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    bad = {n: s for n, s in result.items() if s != "ok"}
+    for name, status in sorted(bad.items()):
+        print(f"{status:10} {name}")
+    print(
+        f"Program integrity OK: {len(result)} files"
+        if not bad
+        else f"Program integrity FAILED: {len(bad)} of {len(result)} files"
+    )
+    return 0 if not bad else 1
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ def parse_ioc_list(text: str) -> dict[str, str]:
 def bundled_label() -> str:
     """Short human-readable identity of the bundled rule set."""
     rs = load_bundled()
-    return f"bundled · {rs.digest[:8]}"
+    return f"bundled {rs.digest[:8]}"
 
 
 def load_bundled() -> RuleSet:

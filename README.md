@@ -3,7 +3,7 @@
 **Portable Endpoint Security & Threat Assessment Platform**
 *Inspect. Detect. Defend.*
 
-> **Status: early development (Phase 14 — security & quality review).** ALBIZ is **not** production-ready.
+> **Status: 0.1.0 preview release.** ALBIZ is **not** production-ready. Read [docs/known-limitations.md](docs/known-limitations.md) before using it.
 > Inventory, Defender health, malware analysis and the endpoint audits (processes,
 > startup, network, accounts, security configuration, event logs), vulnerability
 > assessment, file integrity and the server profile are implemented, with weighted
@@ -38,7 +38,14 @@ file integrity, vulnerability assessment, server profile, explainable risk
 scoring, coverage reporting, JSON/HTML/PDF reports, signed offline/online rule
 updates, assisted remediation. See [docs/roadmap.md](docs/roadmap.md).
 
-## Supported systems (planned, not yet verified)
+## Download
+
+Portable builds are attached to [GitHub Releases](https://github.com/ArifKoken80/albiz/releases)
+as `ALBIZ-<version>-win64.zip` with a `.sha256` file. Unzip, check the hash, then run
+`albiz-cli.exe --verify-install` and `ALBIZ.exe`. The executables are not
+Authenticode-signed, so SmartScreen may warn.
+
+## Supported systems (partly verified)
 
 See [docs/compatibility-matrix.md](docs/compatibility-matrix.md) and
 [docs/platform-detection.md](docs/platform-detection.md).

@@ -1,6 +1,6 @@
 [project]
 name = "albiz"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "ALBIZ - Portable Endpoint Security & Threat Assessment Platform"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"

@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "Apache-2.0" }
 dependencies = [
-    "cryptography>=44,<47",
+    "cryptography>=50,<51",
     "psutil>=7,<8",
     "pydantic>=2.9,<3",
     "pyside6-essentials>=6.12,<6.13",

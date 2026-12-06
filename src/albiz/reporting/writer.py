@@ -57,7 +57,7 @@ def write_bundle(session: ScanSession, reports_dir: Path, pdf: bool = True) -> R
         try:
             from albiz.reporting.pdf import html_to_pdf
 
-            html_to_pdf(html, folder / "report.pdf")
+            html_to_pdf(render_html(data, for_pdf=True), folder / "report.pdf")
         except Exception as exc:  # Qt GUI missing or rendering failed: keep JSON/HTML
             log.warning("PDF report not created: %s", exc)
             bundle.notes.append(f"PDF not created: {type(exc).__name__}: {exc}")

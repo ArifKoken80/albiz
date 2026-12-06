@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Comparing scans
+- Compare two saved reports in Reports & History or with `--compare A B`: new
+  findings, severity increases, still open, and resolved. A finding only counts as
+  resolved when its module ran again with every check completed; otherwise it is
+  listed as "not re-checked". Coverage drops and host mismatches are called out.
+
+### Reports
+- HTML and PDF reports carry the ALBIZ mark and the pearl theme; the HTML CSP is unchanged.
+
 ### Interface and brand
 - New ALBIZ mark: a shield with a pointed Seljuk-arch top holding an eight-pointed
   star (tezhip) and a lens. Drawn in code from one geometry, used for the window

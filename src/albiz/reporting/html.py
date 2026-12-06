@@ -11,26 +11,36 @@ import json
 from html import escape
 from typing import Any
 
-SEV_COLORS = {
-    "critical": "#b42318",
-    "high": "#c4320a",
-    "medium": "#b54708",
-    "low": "#3b7a57",
-    "informational": "#475467",
-}
-STATE_COLORS = {"completed": "#3b7a57", "not_applicable": "#475467", "partial": "#b54708"}
+from albiz.ui import brand
 
-CSS = """
-body{font-family:Segoe UI,Arial,sans-serif;color:#101828;margin:32px;max-width:1100px}
-h1{margin:0 0 4px;font-size:26px} h2{border-bottom:2px solid #e4e7ec;padding-bottom:4px;
-margin-top:28px;font-size:19px} h3{margin:18px 0 4px;font-size:15px}
-.muted{color:#667085} .box{border:1px solid #e4e7ec;border-radius:8px;padding:12px 16px;
-margin:10px 0;background:#f9fafb} .big{font-size:20px;font-weight:600}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border-bottom:1px solid #e4e7ec;text-align:left;padding:5px 6px;vertical-align:top}
-th{background:#f2f4f7} .tag{font-weight:600} pre{white-space:pre-wrap;word-break:break-all;
-font-size:11px;background:#f2f4f7;padding:8px;border-radius:6px}
-.disclaimer{border-left:4px solid #b54708;padding:8px 12px;background:#fffaeb}
+# Same severity colours as the application (readable on pearl, >= 4.5:1).
+SEV_COLORS = {
+    "critical": "#a8261d",
+    "high": "#b0480f",
+    "medium": "#8a5a00",
+    "low": "#2c639a",
+    "informational": "#6e6a62",
+}
+STATE_COLORS = {"completed": "#2b7150", "not_applicable": "#6e6a62", "partial": "#8a5a00"}
+PDF_MARK = "albiz-mark.png"  # image resource registered by the PDF writer
+
+CSS = f"""
+body{{font-family:Segoe UI,Arial,sans-serif;color:#1b2433;margin:32px auto;max-width:1100px;
+background:{brand.PEARL};padding:0 24px}}
+.head{{border-bottom:2px solid {brand.GOLD};padding-bottom:12px;margin-bottom:6px;background:none}}
+.head td{{border:none;padding:0 14px 0 0;vertical-align:middle}}
+h1{{margin:0 0 4px;font-size:26px;font-weight:600;color:{brand.INK}}}
+.brand{{color:{brand.GOLD};font-size:11px;letter-spacing:3px;font-weight:600}}
+h2{{border-bottom:1px solid {brand.GOLD_LIGHT};padding-bottom:4px;margin-top:28px;
+font-size:19px;color:{brand.INK}}} h3{{margin:18px 0 4px;font-size:15px;color:{brand.INK}}}
+.muted{{color:#6e6a62}} .box{{border:1px solid #e0d6c4;border-radius:8px;padding:12px 16px;
+margin:10px 0;background:#fffdf9}} .big{{font-size:20px;font-weight:600;color:{brand.INK}}}
+table{{border-collapse:collapse;width:100%;font-size:13px;background:#fffdf9}}
+th,td{{border-bottom:1px solid #e9e1d2;text-align:left;padding:5px 6px;vertical-align:top}}
+th{{background:#efe9de;color:#4f4b44}} .tag{{font-weight:600}}
+pre{{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f3eee4;padding:8px;
+border-radius:6px}}
+.disclaimer{{border-left:4px solid {brand.GOLD};padding:8px 12px;background:#fbf5e8}}
 """
 
 
@@ -46,14 +56,26 @@ def _state(s: str) -> str:
     return f'<span class="tag" style="color:{STATE_COLORS.get(s, "#b42318")}">{e(s)}</span>'
 
 
-def render_html(r: dict[str, Any]) -> str:
+def _mark(for_pdf: bool) -> str:
+    # Browsers get inline SVG markup (no external resource, CSP stays 'none');
+    # Qt's PDF text engine cannot draw SVG, so it gets a PNG it registers itself.
+    if for_pdf:
+        return f"<img src='{PDF_MARK}' width='64' height='64'>"
+    # inline SVG in HTML needs no namespace URL; keeps the page free of any http(s) string
+    return brand.mark_svg(64).replace(' xmlns="http://www.w3.org/2000/svg"', "")
+
+
+def render_html(r: dict[str, Any], for_pdf: bool = False) -> str:
     a, h, s, c = r["assessment"], r["host"], r["session"], r["coverage"]
     out: list[str] = [
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
         "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; "
         "style-src 'unsafe-inline'\">",
         f"<title>ALBIZ report - {e(h['hostname'])}</title><style>{CSS}</style></head><body>",
-        f"<h1>ALBIZ security assessment - {e(h['hostname'])}</h1>",
+        "<table class='head'><tr><td width='72'>",
+        _mark(for_pdf),
+        "</td><td><div class='brand'>ALBIZ · INSPECT · DETECT · DEFEND</div>",
+        f"<h1>Security assessment - {e(h['hostname'])}</h1></td></tr></table>",
         f"<div class='muted'>Session {e(s['session_id'])} · {e(s['profile'])} profile · "
         f"{e(s['mode'])} · state {e(s['state'])} · authorized by {e(s['authorized_by'])} at "
         f"{e(s['authorized_at'])} · generated {e(r['generated_at'])} · ALBIZ "

@@ -70,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
         "--verify-report", metavar="DIR", help="check a report folder against its SHA256SUMS"
     )
     parser.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("DIR_A", "DIR_B"),
+        help="compare two report folders: new, resolved, not re-checked and open findings",
+    )
+    parser.add_argument(
         "--verify-audit", action="store_true", help="check the remediation audit log hash chain"
     )
     parser.add_argument(
@@ -130,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.verify_report:
         return _verify(Path(args.verify_report))
+    if args.compare:
+        return _compare(Path(args.compare[0]), Path(args.compare[1]))
     if args.import_rules or args.check_updates or args.rules_status:
         return _rules(ctx, args.import_rules, args.check_updates)
     if args.verify_audit:
@@ -250,6 +258,17 @@ def _verify(folder: Path) -> int:
     bad = [n for n, st in result.items() if st != "ok"]
     print("Integrity OK" if not bad else f"Integrity FAILED: {len(bad)} problem(s)")
     return 0 if not bad else 1
+
+
+def _compare(a: Path, b: Path) -> int:
+    from albiz.reporting.compare import compare, load_report, render_text
+
+    try:
+        print(render_text(compare(load_report(a), load_report(b))))
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"Cannot compare: {exc}", file=sys.stderr)
+        return 2
+    return 0
 
 
 def _rollback(ctx: AppContext, action_id: str, operator: str) -> int:

@@ -19,6 +19,23 @@ def _ensure_app() -> object:
     return app
 
 
+def _add_mark(doc: object) -> None:
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QImage, QPainter, QTextDocument
+
+    from albiz.reporting.html import PDF_MARK
+    from albiz.ui.logo import paint_mark
+
+    img = QImage(256, 256, QImage.Format.Format_ARGB32_Premultiplied)
+    img.fill(0)
+    p = QPainter(img)
+    paint_mark(p, 256)
+    p.end()
+    if not isinstance(doc, QTextDocument):
+        raise TypeError("expected a QTextDocument")
+    doc.addResource(QTextDocument.ResourceType.ImageResource.value, QUrl(PDF_MARK), img)
+
+
 def html_to_pdf(html: str, path: Path) -> None:
     from PySide6.QtCore import QMarginsF, QSizeF
     from PySide6.QtGui import QPageLayout, QPageSize, QPdfWriter, QTextDocument
@@ -31,6 +48,7 @@ def html_to_pdf(html: str, path: Path) -> None:
     writer.setTitle("ALBIZ security assessment")
     writer.setCreator("ALBIZ")
     doc = QTextDocument()
+    _add_mark(doc)
     doc.setHtml(html)
     layout = writer.pageLayout().paintRectPixels(writer.resolution())
     doc.setPageSize(QSizeF(layout.width(), layout.height()))

@@ -68,6 +68,17 @@ class TestHtml:
         for bad in ("http://", "https://", "<link", "src="):
             assert bad not in html
 
+    def test_brand_mark_inline_in_html_and_image_in_pdf(self) -> None:
+        from albiz.reporting.html import PDF_MARK
+
+        d = build_report(sample())
+        html = render_html(d)
+        assert "<svg" in html and 'aria-label="ALBIZ"' in html
+        assert PDF_MARK not in html
+        pdf_html = render_html(d, for_pdf=True)
+        assert f"src='{PDF_MARK}'" in pdf_html and "<svg" not in pdf_html
+        assert "default-src 'none'" in html  # CSP not loosened for the logo
+
 
 class TestBundle:
     def test_write_and_verify(self, tmp_path: Path) -> None:

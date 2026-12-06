@@ -93,7 +93,7 @@ Authenticode-signed yet, so SmartScreen may warn.
 |---|---|
 | [Architecture](docs/architecture.md) | Hexagonal core, platform adapters, modules |
 | [Risk and coverage](docs/risk-and-coverage.md) | How the score and coverage are calculated |
-| [Reporting](docs/reporting.md) | JSON/HTML/PDF bundle and integrity checks |
+| [Reporting](docs/reporting.md) | JSON/HTML/PDF bundle, integrity checks, comparing two scans |
 | [Remediation](docs/remediation.md) | The fix catalogue and its safety rules |
 | [Signed updates](docs/updates.md) | Package format, trust anchors, anti-rollback |
 | [Packaging](docs/packaging.md) | Portable build and program integrity |
@@ -116,6 +116,7 @@ uv run albiz --host-info    # platform, lifecycle and permission assessment
 uv run albiz --scan quick --operator NAME --i-am-authorized   # headless read-only scan
 uv run albiz --scan full --operator NAME --i-am-authorized --scan-path D:\Share   # + malware analysis of an extra folder
 uv run albiz --verify-report reports\<folder>   # check a saved report against SHA256SUMS
+uv run albiz --compare reports\<older> reports\<newer>   # what is new, resolved, not re-checked
 #   add --defender-quick-scan to also run a Microsoft Defender quick scan
 ```
 

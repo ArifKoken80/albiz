@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from albiz.domain.models import ScanSession
+from albiz.reporting.compare import compare, load_report, render_text
 from albiz.reporting.history import HistoryEntry, ScanHistory
 from albiz.reporting.writer import ReportBundle, verify_bundle, write_bundle
 from albiz.ui.theme import COLORS
@@ -42,8 +44,16 @@ class ReportsPage(Page):
         self.open_html = QPushButton("Open HTML report")
         self.open_folder = QPushButton("Open folder")
         self.verify = QPushButton("Verify integrity")
+        self.compare_btn = QPushButton("Compare selected")
+        self.compare_btn.setToolTip("Select two reports (Ctrl+click) to see what changed.")
         self.refresh_btn = QPushButton("Rebuild index")
-        for b in (self.open_html, self.open_folder, self.verify, self.refresh_btn):
+        for b in (
+            self.open_html,
+            self.open_folder,
+            self.verify,
+            self.compare_btn,
+            self.refresh_btn,
+        ):
             bar.addWidget(b)
         bar.addStretch(1)
         self.root.addLayout(bar)
@@ -56,14 +66,20 @@ class ReportsPage(Page):
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.ExtendedSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.root.addWidget(self.table, 1)
+        self.comparison = QPlainTextEdit()
+        self.comparison.setReadOnly(True)
+        self.comparison.setStyleSheet('font-family: "Cascadia Mono", Consolas, monospace;')
+        self.comparison.setVisible(False)
+        self.root.addWidget(self.comparison, 1)
         self._entries: list[HistoryEntry] = []
         self.open_html.clicked.connect(lambda: self._open("report.html"))
         self.open_folder.clicked.connect(lambda: self._open(""))
         self.verify.clicked.connect(self.verify_selected)
         self.refresh_btn.clicked.connect(self.rebuild)
+        self.compare_btn.clicked.connect(self.compare_selected)
         self.refresh()
 
     # ------------------------------------------------------------- data
@@ -119,6 +135,25 @@ class ReportsPage(Page):
         if not rows:
             return None
         return self.reports_dir / self._entries[min(rows)].report_dir
+
+    def selected_folders(self) -> list[Path]:
+        rows = sorted({i.row() for i in self.table.selectedItems()})
+        return [self.reports_dir / self._entries[r].report_dir for r in rows]
+
+    def compare_selected(self) -> str | None:
+        folders = self.selected_folders()
+        if len(folders) != 2:
+            self._say("Select exactly two reports to compare (Ctrl+click).", bad=True)
+            return None
+        try:
+            text = render_text(compare(load_report(folders[0]), load_report(folders[1])))
+        except (OSError, ValueError, KeyError) as exc:
+            self._say(f"Cannot compare: {exc}", bad=True)
+            return None
+        self.comparison.setPlainText(text)
+        self.comparison.setVisible(True)
+        self._say("Comparison below. 'Not re-checked' findings are not evidence of a fix.")
+        return text
 
     def verify_selected(self) -> dict[str, str] | None:
         folder = self.selected_folder()

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Interface and brand
+- New ALBIZ mark: a shield with a pointed Seljuk-arch top holding an eight-pointed
+  star (tezhip) and a lens. Drawn in code from one geometry, used for the window
+  icon, the exe icon and the README graphics; a simplified variant for 16-32 px.
+- Pearl-white theme with ink navy and antique gold: ornamented sidebar lattice,
+  gold title rules, severity colours checked for 4.5:1 contrast on the light theme.
+- Animated README banner and feature strip (SVG with CSS only, reduced-motion aware),
+  new screenshots rendered from a synthetic host (`tools/screenshots.py`).
+
 ## 0.1.0 - 2026-12-06 (preview)
 
 First preview release. Not production-ready; see

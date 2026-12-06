@@ -54,7 +54,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PTH"]
 ignore = ["S603"]  # subprocess use is centralized and reviewed in infra/process.py
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S104", "S108", "RUF001"]  # synthetic bind addresses, Turkish text
+"tests/**" = ["S101", "S104", "S108", "S314", "RUF001"]  # synthetic bind addresses, Turkish text; S314: parses our own generated SVG
+"tools/make_brand.py" = ["E501"]  # SVG/CSS template text
 
 [tool.mypy]
 python_version = "3.12"

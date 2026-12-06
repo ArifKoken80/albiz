@@ -10,7 +10,7 @@ from albiz import PRODUCT_NAME, __version__
 from albiz.application.context import AppContext
 from albiz.ui.logo import app_icon
 from albiz.ui.main_window import MainWindow
-from albiz.ui.theme import STYLESHEET
+from albiz.ui.theme import STYLESHEET, apply_palette
 from albiz.ui.workers import TaskRunner
 
 
@@ -21,6 +21,7 @@ def run_gui(ctx: AppContext) -> int:
     app.setApplicationVersion(__version__)
     app.setWindowIcon(app_icon())
     app.setStyle("Fusion")
+    apply_palette(app)
     app.setStyleSheet(STYLESHEET)
     runner = TaskRunner(max_threads=ctx.settings.scan.max_workers)
     window = MainWindow(ctx, runner)

@@ -25,7 +25,8 @@ from albiz.domain.enums import PrivilegeLevel
 from albiz.domain.models import ScanSession
 from albiz.remediation.engine import RemediationEngine, is_elevated
 from albiz.remediation.ops import SystemOps, WindowsSystemOps
-from albiz.ui.logo import app_icon, shield_pixmap
+from albiz.ui.logo import app_icon, mark_pixmap
+from albiz.ui.ornament import OrnamentSidebar
 from albiz.ui.pages.dashboard import DashboardPage
 from albiz.ui.pages.findings import FindingsPage
 from albiz.ui.pages.new_scan import NewScanPage
@@ -142,14 +143,13 @@ class MainWindow(QMainWindow):
         self._set_status(f"Last scan {session.session_id[:8]}: {session.state.value}{saved}")
 
     def _build_sidebar(self) -> QWidget:
-        side = QWidget()
-        side.setObjectName("sidebar")
-        side.setFixedWidth(230)
+        side = OrnamentSidebar()
+        side.setFixedWidth(236)
         v = QVBoxLayout(side)
-        v.setContentsMargins(14, 20, 14, 14)
+        v.setContentsMargins(14, 22, 14, 70)
         v.setSpacing(6)
         logo = QLabel()
-        logo.setPixmap(shield_pixmap(44))
+        logo.setPixmap(mark_pixmap(48))
         brand = QLabel(PRODUCT_NAME)
         brand.setObjectName("brand")
         tag = QLabel(TAGLINE)
@@ -160,9 +160,10 @@ class MainWindow(QMainWindow):
         titles.setSpacing(0)
         titles.addWidget(brand)
         titles.addWidget(tag)
+        head.addSpacing(4)
         head.addLayout(titles, 1)
         v.addLayout(head)
-        v.addSpacing(16)
+        v.addSpacing(22)
         v.addWidget(self.nav, 1)
         return side
 

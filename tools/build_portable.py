@@ -92,8 +92,22 @@ def _version_info() -> None:
     )
 
 
+def _icon() -> None:
+    """Render the exe icon from the mark geometry (no binary asset in the repo)."""
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtGui import QGuiApplication
+
+    from albiz.ui.logo import ico_bytes
+
+    _app = QGuiApplication.instance() or QGuiApplication([])
+    (PKG / "albiz.ico").write_bytes(ico_bytes())
+
+
 def build() -> None:
     _version_info()
+    _icon()
     if OUT.exists():
         shutil.rmtree(OUT)
     subprocess.run(

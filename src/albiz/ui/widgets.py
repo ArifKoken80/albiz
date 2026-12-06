@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
+from albiz.ui.ornament import OrnamentRule
+
 
 class Card(QFrame):
     """Metric card: small caps label, value, and an honest note about its source."""
@@ -46,6 +48,9 @@ class Page(QWidget):
         t = QLabel(title)
         t.setObjectName("pageTitle")
         self.root.addWidget(t)
+        self.rule = OrnamentRule()
+        self.root.addWidget(self.rule)
+        self.root.addSpacing(-10)
         self.subtitle = QLabel(subtitle)
         self.subtitle.setObjectName("pageSubtitle")
         self.subtitle.setWordWrap(True)

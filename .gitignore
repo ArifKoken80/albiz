@@ -24,3 +24,5 @@ dist/
 # public trust anchors are meant to be committed
 !src/albiz/data/keys/
 packaging/version_info.txt
+packaging/albiz.ico
+/.playwright-mcp/

@@ -32,7 +32,7 @@ SEV_COLOR = {
     Severity.CRITICAL: COLORS["critical"],
     Severity.HIGH: COLORS["high"],
     Severity.MEDIUM: COLORS["medium"],
-    Severity.LOW: COLORS["text"],
+    Severity.LOW: COLORS["low"],
     Severity.INFORMATIONAL: COLORS["muted"],
 }
 ORDER = list(Severity)

@@ -1,6 +1,8 @@
 # PyInstaller spec: one folder (onedir), two executables sharing one runtime.
 # onefile is not used: it unpacks to %TEMP% on every start, leaving traces on the host.
 # Build with:  uv run python tools/build_portable.py
+from pathlib import Path
+
 from PyInstaller.utils.hooks import collect_data_files
 
 datas = collect_data_files("albiz.data", includes=["**/*.json", "**/*.yar", "**/*.txt", "**/*.pub"])
@@ -34,7 +36,7 @@ common = dict(
     strip=False,
     upx=False,  # UPX-packed binaries trigger antivirus heuristics
     version="version_info.txt",
-    icon=None,
+    icon=str(Path(SPECPATH) / "albiz.ico"),
     uac_admin=False,  # never force elevation; the user decides
 )
 gui = EXE(pyz, a.scripts, [], name="ALBIZ", console=False, **common)

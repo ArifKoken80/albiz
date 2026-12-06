@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 250" width="1280" height="250" role="img" aria-label="Inspect, detect, defend">
+  <title>Inspect. Detect. Defend.</title>
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .title { font-size: 22px; font-weight: 600; letter-spacing: 6px; fill: #18263a; }
+    .txt { font-size: 16px; fill: #55534f; }
+    .card { opacity: 0; animation: up .8s cubic-bezier(.2,.8,.2,1) both; }
+    .icon * { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.3s ease-out forwards; animation-delay: inherit; }
+    .icon { animation: none; }
+    .topline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1s ease-out forwards; }
+    .flow { animation: dash 1.2s linear infinite; }
+    @keyframes up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes dash { to { stroke-dashoffset: -16; } }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+  <path d="M408 125 h30" stroke="#b08d57" stroke-width="2" stroke-dasharray="3 5" class="flow"/><path d="M822 125 h30" stroke="#b08d57" stroke-width="2" stroke-dasharray="3 5" class="flow"/>
+  <g class="card" style="animation-delay:0.25s">
+      <rect x="26" y="30" width="380" height="190" rx="16" fill="#fffdf9" stroke="#b08d57" stroke-opacity=".45"/>
+      <path d="M50 31 H382" stroke="#b08d57" stroke-width="2" class="topline" pathLength="1" style="animation-delay:0.55s"/>
+      <g transform="translate(54 60)">
+        <circle cx="24" cy="24" r="31" fill="#f8f5ef" stroke="#b08d57" stroke-opacity=".5"/>
+        <g class="icon" style="animation-delay:0.60s" fill="none" stroke="#18263a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="21" r="12" pathLength="1"/><path d="M30 30 L41 41" pathLength="1"/><path d="M21.00 15.50 L22.61 17.11 L24.89 17.11 L24.89 19.39 L26.50 21.00 L24.89 22.61 L24.89 24.89 L22.61 24.89 L21.00 26.50 L19.39 24.89 L17.11 24.89 L17.11 22.61 L15.50 21.00 L17.11 19.39 L17.11 17.11 L19.39 17.11 Z" pathLength="1"/></g>
+      </g>
+      <text x="136" y="96" class="title">INSPECT</text>
+      <text x="54" y="162" class="txt">Inventory, Defender health, processes,</text>
+      <text x="54" y="186" class="txt">startup, network, accounts, event logs.</text>
+    </g><g class="card" style="animation-delay:0.70s">
+      <rect x="440" y="30" width="380" height="190" rx="16" fill="#fffdf9" stroke="#b08d57" stroke-opacity=".45"/>
+      <path d="M464 31 H796" stroke="#b08d57" stroke-width="2" class="topline" pathLength="1" style="animation-delay:1.00s"/>
+      <g transform="translate(468 60)">
+        <circle cx="24" cy="24" r="31" fill="#f8f5ef" stroke="#b08d57" stroke-opacity=".5"/>
+        <g class="icon" style="animation-delay:1.05s" fill="none" stroke="#18263a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 26 H13 L18 12 L25 38 L30 22 L33 26 H44" pathLength="1"/><circle cx="25" cy="38" r="2.4" pathLength="1"/></g>
+      </g>
+      <text x="550" y="96" class="title">DETECT</text>
+      <text x="468" y="162" class="txt">Defender, YARA-X and SHA-256 indicators,</text>
+      <text x="468" y="186" class="txt">with severity and confidence kept apart.</text>
+    </g><g class="card" style="animation-delay:1.15s">
+      <rect x="854" y="30" width="380" height="190" rx="16" fill="#fffdf9" stroke="#b08d57" stroke-opacity=".45"/>
+      <path d="M878 31 H1210" stroke="#b08d57" stroke-width="2" class="topline" pathLength="1" style="animation-delay:1.45s"/>
+      <g transform="translate(882 60)">
+        <circle cx="24" cy="24" r="31" fill="#f8f5ef" stroke="#b08d57" stroke-opacity=".5"/>
+        <g class="icon" style="animation-delay:1.50s" fill="none" stroke="#18263a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 C28 10 34 12 41 12 C41 28 35 38 24 44 C13 38 7 28 7 12 C14 12 20 10 24 5 Z" pathLength="1"/><path d="M16 24 L22 30 L33 18" pathLength="1"/></g>
+      </g>
+      <text x="964" y="96" class="title">DEFEND</text>
+      <text x="882" y="162" class="txt">Explainable risk, honest coverage, and</text>
+      <text x="882" y="186" class="txt">six reversible fixes, only with approval.</text>
+    </g>
+</svg>

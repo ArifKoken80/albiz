@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="ALBIZ - Inspect. Detect. Defend. Portable Windows endpoint security assessment">
+  <title>ALBIZ - Inspect. Detect. Defend.</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf9f4"/><stop offset="0.55" stop-color="#f8f5ef"/>
+      <stop offset="1" stop-color="#ece5d8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#d8bf8a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#d8bf8a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff6df" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#18263a"/><stop offset="0.45" stop-color="#18263a"/>
+      <stop offset="0.5" stop-color="#b08d57"/><stop offset="0.55" stop-color="#18263a"/>
+      <stop offset="1" stop-color="#18263a"/>
+    </linearGradient>
+    <pattern id="lattice" width="56" height="56" patternUnits="userSpaceOnUse"><g fill="none" stroke="#b08d57" stroke-opacity="0.16" stroke-width="1"><path d="M28.00 11.20 L32.92 16.12 L39.88 16.12 L39.88 23.08 L44.80 28.00 L39.88 32.92 L39.88 39.88 L32.92 39.88 L28.00 44.80 L23.08 39.88 L16.12 39.88 L16.12 32.92 L11.20 28.00 L16.12 23.08 L16.12 16.12 L23.08 16.12 Z"/><path d="M0.00 -16.80 L4.92 -11.88 L11.88 -11.88 L11.88 -4.92 L16.80 0.00 L11.88 4.92 L11.88 11.88 L4.92 11.88 L0.00 16.80 L-4.92 11.88 L-11.88 11.88 L-11.88 4.92 L-16.80 0.00 L-11.88 -4.92 L-11.88 -11.88 L-4.92 -11.88 Z"/><path d="M56.00 -16.80 L60.92 -11.88 L67.88 -11.88 L67.88 -4.92 L72.80 0.00 L67.88 4.92 L67.88 11.88 L60.92 11.88 L56.00 16.80 L51.08 11.88 L44.12 11.88 L44.12 4.92 L39.20 0.00 L44.12 -4.92 L44.12 -11.88 L51.08 -11.88 Z"/><path d="M0.00 39.20 L4.92 44.12 L11.88 44.12 L11.88 51.08 L16.80 56.00 L11.88 60.92 L11.88 67.88 L4.92 67.88 L0.00 72.80 L-4.92 67.88 L-11.88 67.88 L-11.88 60.92 L-16.80 56.00 L-11.88 51.08 L-11.88 44.12 L-4.92 44.12 Z"/><path d="M56.00 39.20 L60.92 44.12 L67.88 44.12 L67.88 51.08 L72.80 56.00 L67.88 60.92 L67.88 67.88 L60.92 67.88 L56.00 72.80 L51.08 67.88 L44.12 67.88 L44.12 60.92 L39.20 56.00 L44.12 51.08 L44.12 44.12 L51.08 44.12 Z"/></g></pattern>
+    <clipPath id="shieldClip"><path d="M128 10 C138 28 164 42 204 44 C216 45 222 54 222 68 C222 150 190 206 128 246 C66 206 34 150 34 68 C34 54 40 45 52 44 C92 42 118 28 128 10 Z"/></clipPath>
+    <clipPath id="frame"><rect x="0" y="0" width="1280" height="420" rx="22"/></clipPath>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        .halo { animation: breathe 6s ease-in-out 1s infinite; opacity: .5; }
+    .mark { transform-box: view-box; animation: rise 1.1s cubic-bezier(.2,.8,.2,1) both; }
+    .shield { animation: fade .8s ease-out both; }
+    .inlay { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s cubic-bezier(.65,0,.35,1) .35s forwards; }
+    .star, .star-line { transform-box: fill-box; transform-origin: center; }
+    .star { animation: bloom 1s cubic-bezier(.2,.9,.25,1.2) .7s both, spin 90s linear 2s infinite; }
+    .star-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s ease-out 1.1s forwards, spin 90s linear 2s infinite; }
+    .lens { animation: fade .5s ease-out 1.2s both; }
+    .pupil { transform-box: fill-box; transform-origin: center; animation: fade .4s ease-out 1.4s both, pulse 3.2s ease-in-out 2.4s infinite; }
+    .finial, .drop { animation: fade .6s ease-out 1.5s both; }
+    .beam { animation: sweep 5.5s cubic-bezier(.45,0,.55,1) 2.2s infinite; transform: translateX(-200px); }
+    .ltr { font-size: 104px; font-weight: 300; fill: #18263a; letter-spacing: 0; opacity: 0; animation: letter .9s cubic-bezier(.2,.8,.2,1) both; }
+    .rule { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s ease-out 1.7s forwards; }
+    .rule-star { transform-box: fill-box; transform-origin: center; animation: bloom .7s ease-out 2.6s both; }
+    .word { font-size: 21px; font-weight: 600; letter-spacing: 7px; fill: #b08d57; opacity: 0; animation: fade .7s ease-out both; }
+    .sub { font-size: 18px; fill: #5b5a57; letter-spacing: .5px; opacity: 0; animation: fade 1s ease-out 3.1s both; }
+    .chip { opacity: 0; animation: fade .8s ease-out 3.4s both; }
+    .chip text { font-size: 14px; font-weight: 600; letter-spacing: 1.5px; fill: #18263a; }
+    .corner { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s ease-out .2s forwards; }
+    .corner-star { animation: fade .6s ease-out 1.2s both; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes bloom { from { opacity: 0; transform: scale(.4) rotate(-45deg); } to { opacity: 1; transform: none; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.28); } }
+    @keyframes breathe { 0%, 100% { opacity: .4; } 50% { opacity: .85; } }
+    @keyframes sweep { 0% { transform: translateX(-200px); } 55%, 100% { transform: translateX(300px); } }
+    @keyframes letter { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+      .beam { display: none; }
+    }
+  </style>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="420" fill="url(#bg)"/>
+    <rect x="0" y="0" width="1280" height="420" fill="url(#lattice)"/>
+    <rect width="1280" height="420" fill="url(#bg)" opacity="0.55"/>
+    <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="22" fill="none" stroke="#b08d57" stroke-opacity=".45" stroke-width="1.5"/>
+    <rect x="12" y="12" width="1256" height="396" rx="14" fill="none" stroke="#b08d57" stroke-opacity=".25" stroke-width="1"/>
+    <path class="corner" pathLength="1" d="M98 28 L42 28 Q28 28 28 42 L28 98" fill="none" stroke="#b08d57" stroke-width="1.6"/><path class="corner-star" d="M46.00 40.00 L47.76 41.76 L50.24 41.76 L50.24 44.24 L52.00 46.00 L50.24 47.76 L50.24 50.24 L47.76 50.24 L46.00 52.00 L44.24 50.24 L41.76 50.24 L41.76 47.76 L40.00 46.00 L41.76 44.24 L41.76 41.76 L44.24 41.76 Z" fill="#b08d57"/><path class="corner" pathLength="1" d="M1182 28 L1238 28 Q1252 28 1252 42 L1252 98" fill="none" stroke="#b08d57" stroke-width="1.6"/><path class="corner-star" d="M1234.00 40.00 L1235.76 41.76 L1238.24 41.76 L1238.24 44.24 L1240.00 46.00 L1238.24 47.76 L1238.24 50.24 L1235.76 50.24 L1234.00 52.00 L1232.24 50.24 L1229.76 50.24 L1229.76 47.76 L1228.00 46.00 L1229.76 44.24 L1229.76 41.76 L1232.24 41.76 Z" fill="#b08d57"/><path class="corner" pathLength="1" d="M98 392 L42 392 Q28 392 28 378 L28 322" fill="none" stroke="#b08d57" stroke-width="1.6"/><path class="corner-star" d="M46.00 368.00 L47.76 369.76 L50.24 369.76 L50.24 372.24 L52.00 374.00 L50.24 375.76 L50.24 378.24 L47.76 378.24 L46.00 380.00 L44.24 378.24 L41.76 378.24 L41.76 375.76 L40.00 374.00 L41.76 372.24 L41.76 369.76 L44.24 369.76 Z" fill="#b08d57"/><path class="corner" pathLength="1" d="M1182 392 L1238 392 Q1252 392 1252 378 L1252 322" fill="none" stroke="#b08d57" stroke-width="1.6"/><path class="corner-star" d="M1234.00 368.00 L1235.76 369.76 L1238.24 369.76 L1238.24 372.24 L1240.00 374.00 L1238.24 375.76 L1238.24 378.24 L1235.76 378.24 L1234.00 380.00 L1232.24 378.24 L1229.76 378.24 L1229.76 375.76 L1228.00 374.00 L1229.76 372.24 L1229.76 369.76 L1232.24 369.76 Z" fill="#b08d57"/>
+    <ellipse class="halo" cx="270" cy="212" rx="210" ry="190" fill="url(#glow)"/>
+    <g transform="translate(130 64) scale(1.12)">
+      <g class="mark">
+      <path d="M128 10 C138 28 164 42 204 44 C216 45 222 54 222 68 C222 150 190 206 128 246 C66 206 34 150 34 68 C34 54 40 45 52 44 C92 42 118 28 128 10 Z" fill="#18263a" class="shield"/>
+      <path d="M128 29.08 C136.6 44.56 158.96 56.6 193.36 58.32 C203.68 59.18 208.84 66.92 208.84 78.96 C208.84 149.48 181.32 197.64 128 232.04 C74.68 197.64 47.16 149.48 47.16 78.96 C47.16 66.92 52.32 59.18 62.64 58.32 C97.04 56.6 119.4 44.56 128 29.08 Z" fill="none" stroke="#b08d57" stroke-width="5" stroke-linejoin="round" class="inlay" pathLength="1"/>
+      <path d="M128 60 L148.5 80.5 L177.5 80.5 L177.5 109.5 L198 130 L177.5 150.5 L177.5 179.5 L148.5 179.5 L128 200 L107.5 179.5 L78.5 179.5 L78.5 150.5 L58 130 L78.5 109.5 L78.5 80.5 L107.5 80.5 Z" fill="#f8f5ef" class="star"/>
+      <path d="M128 77 L143.52 92.52 L165.48 92.52 L165.48 114.48 L181 130 L165.48 145.52 L165.48 167.48 L143.52 167.48 L128 183 L112.48 167.48 L90.52 167.48 L90.52 145.52 L75 130 L90.52 114.48 L90.52 92.52 L112.48 92.52 Z" fill="none" stroke="#b08d57" stroke-width="2.5" stroke-linejoin="round" class="star-line" pathLength="1"/>
+      <path d="M128 106 C141.25 106 152 116.75 152 130 C152 143.25 141.25 154 128 154 C114.75 154 104 143.25 104 130 C104 116.75 114.75 106 128 106 Z" fill="#18263a" class="lens"/>
+      <path d="M128 120 L138 130 L128 140 L118 130 Z" fill="#d8bf8a" class="pupil"/>
+      <path d="M128 3 L137 12 L128 21 L119 12 Z" fill="#b08d57" class="finial"/>
+      <path d="M128 215.5 C130.49 215.5 132.5 217.51 132.5 220 C132.5 222.49 130.49 224.5 128 224.5 C125.51 224.5 123.5 222.49 123.5 220 C123.5 217.51 125.51 215.5 128 215.5 Z" fill="#b08d57" class="drop"/>
+      <path d="M128 204 C129.66 204 131 205.34 131 207 C131 208.66 129.66 210 128 210 C126.34 210 125 208.66 125 207 C125 205.34 126.34 204 128 204 Z" fill="#b08d57" class="drop"/>
+      <g clip-path="url(#shieldClip)"><rect class="beam" x="0" y="0" width="90" height="256" fill="url(#beam)"/></g>
+      </g>
+    </g>
+    <text class="ltr" style="animation-delay:1.10s" x="520" y="214">A</text><text class="ltr" style="animation-delay:1.22s" x="632" y="214">L</text><text class="ltr" style="animation-delay:1.34s" x="744" y="214">B</text><text class="ltr" style="animation-delay:1.46s" x="856" y="214">I</text><text class="ltr" style="animation-delay:1.58s" x="968" y="214">Z</text>
+    <path class="rule" pathLength="1" d="M526 236 H1150" stroke="#b08d57" stroke-width="1.2" fill="none" stroke-opacity=".8"/>
+    <path class="rule-star" d="M1162.00 229.00 L1164.05 231.05 L1166.95 231.05 L1166.95 233.95 L1169.00 236.00 L1166.95 238.05 L1166.95 240.95 L1164.05 240.95 L1162.00 243.00 L1159.95 240.95 L1157.05 240.95 L1157.05 238.05 L1155.00 236.00 L1157.05 233.95 L1157.05 231.05 L1159.95 231.05 Z" fill="#b08d57"/>
+    <text class="word" style="animation-delay:2.00s" x="524" y="268">INSPECT</text><path class="word" style="animation-delay:2.15s" d="M672.00 256.00 L673.46 257.46 L675.54 257.46 L675.54 259.54 L677.00 261.00 L675.54 262.46 L675.54 264.54 L673.46 264.54 L672.00 266.00 L670.54 264.54 L668.46 264.54 L668.46 262.46 L667.00 261.00 L668.46 259.54 L668.46 257.46 L670.54 257.46 Z" fill="#b08d57"/><text class="word" style="animation-delay:2.35s" x="694" y="268">DETECT</text><path class="word" style="animation-delay:2.50s" d="M824.00 256.00 L825.46 257.46 L827.54 257.46 L827.54 259.54 L829.00 261.00 L827.54 262.46 L827.54 264.54 L825.46 264.54 L824.00 266.00 L822.54 264.54 L820.46 264.54 L820.46 262.46 L819.00 261.00 L820.46 259.54 L820.46 257.46 L822.54 257.46 Z" fill="#b08d57"/><text class="word" style="animation-delay:2.70s" x="846" y="268">DEFEND</text>
+    <text class="sub" x="524" y="312">Portable, read-only security assessment for authorized Windows systems.</text>
+    <g class="chip" transform="translate(524 336)">
+      <rect width="148" height="32" rx="16" fill="#18263a"/><text x="74" y="21" text-anchor="middle" fill="#f8f5ef" style="fill:#f8f5ef">v0.1 PREVIEW</text>
+      <rect x="160" width="156" height="32" rx="16" fill="none" stroke="#b08d57"/><text x="238" y="21" text-anchor="middle">NO INSTALL · USB</text>
+      <rect x="328" width="176" height="32" rx="16" fill="none" stroke="#b08d57"/><text x="416" y="21" text-anchor="middle">NEVER SAYS "CLEAN"</text>
+    </g>
+  </g>
+</svg>

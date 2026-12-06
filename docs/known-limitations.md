@@ -32,5 +32,7 @@ Read this before relying on any ALBIZ result.
 
 ## Scope
 - x64 only; no ARM64. No Server Core or headless GUI mode (the CLI works).
-- The user interface and reports are in English only.
+- The user interface is available in English and Turkish (Settings > Interface language,
+  or `[ui] language` in albiz.toml). Finding texts, module messages, OS lifecycle
+  notes and reports are still English only.
 - Builds are not reproducible byte for byte.

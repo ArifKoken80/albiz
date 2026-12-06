@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from albiz.domain.enums import Severity
 from albiz.domain.models import Evidence, Finding, ScanSession
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
 
@@ -44,18 +45,19 @@ def finding_html(f: Finding, module_id: str, evidence: list[Evidence]) -> str:
 
     parts = [
         f"<h3>{e(f.title)}</h3>",
-        f"<p><b>{e(f.severity.value)}</b> severity · <b>{e(f.confidence.value)}</b> confidence"
-        f" · {e(f.kind.value)} · {e(f.category)} · module {e(module_id)}</p>",
-        f"<p><b>Resource:</b> {e(f.affected_resource)}</p>",
+        f"<p><b>{e(t(f.severity.value))}</b> {e(t('severity'))} · "
+        f"<b>{e(t(f.confidence.value))}</b> {e(t('confidence'))}"
+        f" · {e(t(f.kind.value))} · {e(f.category)} · {e(t('module'))} {e(module_id)}</p>",
+        f"<p><b>{e(t('Resource:'))}</b> {e(f.affected_resource)}</p>",
         f"<p>{e(f.description)}</p>",
-        f"<p><b>Why it matters:</b> {e(f.explanation)}</p>",
-        f"<p><b>Recommended action:</b> {e(f.recommended_action)}</p>",
-        f"<p><b>First seen:</b> {e(f.first_seen.isoformat())} · <b>Status:</b> "
-        f"{e(f.status.value)}</p>",
-        "<h4>Evidence</h4>",
+        f"<p><b>{e(t('Why it matters:'))}</b> {e(f.explanation)}</p>",
+        f"<p><b>{e(t('Recommended action:'))}</b> {e(f.recommended_action)}</p>",
+        f"<p><b>{e(t('First seen:'))}</b> {e(f.first_seen.isoformat())} · "
+        f"<b>{e(t('Status:'))}</b> {e(t(f.status.value))}</p>",
+        f"<h4>{e(t('Evidence'))}</h4>",
     ]
     if not evidence:
-        parts.append("<p>No evidence attached.</p>")
+        parts.append(f"<p>{e(t('No evidence attached.'))}</p>")
     for ev in evidence:
         data = json.dumps(ev.data, indent=1, ensure_ascii=False)[:3000]
         parts.append(
@@ -71,28 +73,30 @@ class FindingsPage(Page):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(
-            "Security Findings",
-            "Findings of the last scan. Severity and confidence are separate: a "
-            "high-severity finding can still be uncertain.",
+            t("Security Findings"),
+            t(
+                "Findings of the last scan. Severity and confidence are separate: a "
+                "high-severity finding can still be uncertain."
+            ),
             parent,
         )
         bar = QHBoxLayout()
-        bar.addWidget(QLabel("Minimum severity"))
+        bar.addWidget(QLabel(t("Minimum severity")))
         self.filter = QComboBox()
         for s in ORDER[::-1]:
-            self.filter.addItem(s.value, s)
+            self.filter.addItem(t(s.value), s)
         self.filter.setCurrentIndex(0)  # informational = show all
         self.filter.currentIndexChanged.connect(self._fill)
         bar.addWidget(self.filter)
         bar.addStretch(1)
-        self.count = QLabel("No scan yet.")
+        self.count = QLabel(t("No scan yet."))
         bar.addWidget(self.count)
         self.root.addLayout(bar)
 
         split = QSplitter(Qt.Orientation.Vertical)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
-            ["Severity", "Confidence", "Kind", "Finding", "Resource"]
+            [t("Severity"), t("Confidence"), t("Kind"), t("Finding"), t("Resource")]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -102,7 +106,7 @@ class FindingsPage(Page):
         self.details = QTextBrowser()
         self.details.setOpenLinks(False)
         self.details.setOpenExternalLinks(False)
-        self.details.setPlaceholderText("Select a finding to see its evidence and explanation.")
+        self.details.setPlaceholderText(t("Select a finding to see its evidence and explanation."))
         split.addWidget(self.table)
         split.addWidget(self.details)
         split.setSizes([300, 300])
@@ -118,23 +122,23 @@ class FindingsPage(Page):
                 for r in session.results
                 for f in r.findings
             ),
-            key=lambda t: (ORDER.index(t[0].severity), t[0].category),
+            key=lambda row: (ORDER.index(row[0].severity), row[0].category),
         )
         self._fill()
 
     def _fill(self) -> None:
         minimum = self.filter.currentData() or Severity.INFORMATIONAL
         limit = ORDER.index(minimum)
-        self._rows = [t for t in self._all if ORDER.index(t[0].severity) <= limit]
+        self._rows = [row for row in self._all if ORDER.index(row[0].severity) <= limit]
         self.table.setRowCount(len(self._rows))
         for row, (f, _mid, _ev) in enumerate(self._rows):
-            sev = QTableWidgetItem(f.severity.value)
+            sev = QTableWidgetItem(t(f.severity.value))
             sev.setForeground(QColor(SEV_COLOR[f.severity]))
             for col, item in enumerate(
                 (
                     sev,
-                    QTableWidgetItem(f.confidence.value),
-                    QTableWidgetItem(f.kind.value.replace("_", " ")),
+                    QTableWidgetItem(t(f.confidence.value)),
+                    QTableWidgetItem(t(f.kind.value)),
                     QTableWidgetItem(f.title),
                     QTableWidgetItem(f.affected_resource),
                 )
@@ -142,7 +146,9 @@ class FindingsPage(Page):
                 self.table.setItem(row, col, item)
         self.table.resizeColumnsToContents()
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        self.count.setText(f"{len(self._rows)} of {len(self._all)} finding(s) shown")
+        self.count.setText(
+            t("{shown} of {total} finding(s) shown", shown=len(self._rows), total=len(self._all))
+        )
         self.details.clear()
         if self._rows:
             self.table.selectRow(0)

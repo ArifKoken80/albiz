@@ -127,14 +127,20 @@ def demo_session(adapter: WindowsPlatformAdapter) -> ScanSession:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=REPO / "docs" / "screenshots")
-    out: Path = ap.parse_args().out
+    ap.add_argument("--lang", choices=("en", "tr"), default="en")
+    ap.add_argument("--all-pages", action="store_true", help="also render the other pages")
+    args = ap.parse_args()
+    out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
 
+    from albiz.ui.i18n import set_language
     from albiz.ui.logo import app_icon
     from albiz.ui.main_window import MainWindow
     from albiz.ui.theme import STYLESHEET, apply_palette
     from albiz.ui.workers import TaskRunner
 
+    set_language(args.lang)
+    suffix = "" if args.lang == "en" else f"-{args.lang}"
     app = QApplication([])
     app.setStyle("Fusion")
     apply_palette(app)
@@ -156,11 +162,16 @@ def main() -> None:
             ("new_scan", "new-scan"),
             ("findings", "findings"),
             ("risk", "risk"),
+            *(
+                [(p, p) for p in ("progress", "reports", "remediation", "updates", "settings")]
+                if args.all_pages
+                else []
+            ),
         ):
             win.show_page(page_id)
             app.processEvents()
-            win.grab().save(str(out / f"{name}.png"))
-            print(out / f"{name}.png")
+            win.grab().save(str(out / f"{name}{suffix}.png"))
+            print(out / f"{name}{suffix}.png")
         win.close()
 
 

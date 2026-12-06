@@ -29,6 +29,7 @@ from albiz.application.risk import assess_risk
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.domain.enums import CoverageState, SessionState
 from albiz.domain.models import ModuleResult, ScanSession
+from albiz.ui.i18n import t
 from albiz.ui.pages.dashboard import STATE_COLORS
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
@@ -61,13 +62,13 @@ def _cell(table: QTableWidget, row: int, col: int) -> QTableWidgetItem:
 
 
 def _table(headers: list[str], stretch: int) -> QTableWidget:
-    t = QTableWidget(0, len(headers))
-    t.setHorizontalHeaderLabels(headers)
-    t.verticalHeader().setVisible(False)
-    t.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-    t.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    t.horizontalHeader().setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
-    return t
+    table = QTableWidget(0, len(headers))
+    table.setHorizontalHeaderLabels(headers)
+    table.verticalHeader().setVisible(False)
+    table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+    table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    table.horizontalHeader().setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
+    return table
 
 
 class ScanProgressPage(Page):
@@ -80,7 +81,7 @@ class ScanProgressPage(Page):
         registry: Mapping[str, ModuleFactory],
         parent: QWidget | None = None,
     ):
-        super().__init__("Scan Progress", "No scan is running.", parent)
+        super().__init__(t("Scan Progress"), t("No scan is running."), parent)
         self._runner = runner
         self._registry = registry
         self._worker: TaskWorker | None = None
@@ -91,7 +92,7 @@ class ScanProgressPage(Page):
         self.overall = QProgressBar()
         self.overall.setRange(0, 1000)
         self.overall.setTextVisible(False)
-        self.cancel_btn = QPushButton("Cancel scan")
+        self.cancel_btn = QPushButton(t("Cancel scan"))
         self.cancel_btn.setEnabled(False)
         bar.addWidget(self.overall, 1)
         bar.addWidget(self.cancel_btn)
@@ -101,11 +102,11 @@ class ScanProgressPage(Page):
         self.status.setWordWrap(True)
         self.root.addWidget(self.status)
 
-        self.modules = _table(["Module", "State", "Progress", "Detail"], 3)
+        self.modules = _table([t("Module"), t("State"), t("Progress"), t("Detail")], 3)
         self.root.addWidget(self.modules, 2)
-        self.checks = _table(["Module", "Check", "State", "Reason / items"], 3)
+        self.checks = _table([t("Module"), t("Check"), t("State"), t("Reason / items")], 3)
         self.root.addWidget(self.checks, 3)
-        self.findings = _table(["Severity", "Confidence", "Finding", "Resource"], 2)
+        self.findings = _table([t("Severity"), t("Confidence"), t("Finding"), t("Resource")], 2)
         self.root.addWidget(self.findings, 1)
 
         self.cancel_btn.clicked.connect(self.cancel)
@@ -120,15 +121,15 @@ class ScanProgressPage(Page):
         orchestrator = ScanOrchestrator(session, self._registry)  # validates authorization
         self.session = session
         self._rows.clear()
-        for t in (self.modules, self.checks, self.findings):
-            t.setRowCount(0)
+        for table in (self.modules, self.checks, self.findings):
+            table.setRowCount(0)
         ids = session.profile.module_ids
         self.modules.setRowCount(len(ids))
         for row, mid in enumerate(ids):
             self._rows[mid] = row
-            title = MODULES_BY_ID[mid].title if mid in MODULES_BY_ID else mid
+            title = t(MODULES_BY_ID[mid].title) if mid in MODULES_BY_ID else mid
             self.modules.setItem(row, 0, QTableWidgetItem(title))
-            self.modules.setItem(row, 1, QTableWidgetItem("pending"))
+            self.modules.setItem(row, 1, QTableWidgetItem(t("pending")))
             bar = QProgressBar()
             bar.setRange(0, 100)
             bar.setTextVisible(False)
@@ -137,8 +138,12 @@ class ScanProgressPage(Page):
         self.modules.resizeColumnToContents(0)
         self.overall.setValue(0)
         self.subtitle.setText(
-            f"Session {session.session_id[:8]} · authorized by {session.authorized_by} · "
-            "read-only · running"
+            t(
+                "Session {id} · authorized by {who} · read-only · {state}",
+                id=session.session_id[:8],
+                who=session.authorized_by,
+                state=t("running"),
+            )
         )
         self.status.setText("")
         self.cancel_btn.setEnabled(True)
@@ -147,7 +152,7 @@ class ScanProgressPage(Page):
         w.signals.progress.connect(lambda f, _m: self.overall.setValue(int(f * 1000)))
         w.signals.task_event.connect(self._on_event)
         w.signals.succeeded.connect(self._on_done)
-        w.signals.failed.connect(lambda msg: self.status.setText(f"Scan failed: {msg}"))
+        w.signals.failed.connect(lambda msg: self.status.setText(t("Scan failed: {msg}", msg=msg)))
         w.signals.finished.connect(self._on_finished)
         self._worker = w
 
@@ -155,13 +160,13 @@ class ScanProgressPage(Page):
         if self._worker is not None:
             self._worker.cancel()
             self.cancel_btn.setEnabled(False)
-            self.status.setText("Cancelling… the current check finishes cleanly first.")
+            self.status.setText(t("Cancelling… the current check finishes cleanly first."))
 
     # ------------------------------------------------------------ events
 
     def _on_event(self, event: object) -> None:
         if isinstance(event, ModuleStarted):
-            self._set_module(event.module_id, "running", COLORS["accent"])
+            self._set_module(event.module_id, t("running"), COLORS["accent"])
         elif isinstance(event, ModuleProgress):
             row = self._rows.get(event.module_id)
             if row is not None:
@@ -171,7 +176,7 @@ class ScanProgressPage(Page):
                 _cell(self.modules, row, 3).setText(event.message)
         elif isinstance(event, ModuleFinished):
             state = _module_state(event.result)
-            self._set_module(event.module_id, state.value, STATE_COLORS[state])
+            self._set_module(event.module_id, t(state.value), STATE_COLORS[state])
             row = self._rows[event.module_id]
             bar = self.modules.cellWidget(row, 2)
             if isinstance(bar, QProgressBar):
@@ -179,7 +184,7 @@ class ScanProgressPage(Page):
                 bar.setValue(100 if ran else 0)
             n = len(event.result.findings)
             _cell(self.modules, row, 3).setText(
-                f"{len(event.result.coverage)} check(s), {n} finding(s)"
+                t("{c} check(s), {n} finding(s)", c=len(event.result.coverage), n=n)
                 if state is not CoverageState.UNSUPPORTED
                 else event.result.coverage[0].reason
             )
@@ -200,9 +205,9 @@ class ScanProgressPage(Page):
             detail = c.reason
             if c.items_total is not None:
                 detail = (detail + " · " if detail else "") + (
-                    f"{c.items_inspected}/{c.items_total} items"
+                    t("{done}/{total} items", done=c.items_inspected, total=c.items_total)
                 )
-            st = QTableWidgetItem(c.state.value)
+            st = QTableWidgetItem(t(c.state.value))
             st.setForeground(QColor(STATE_COLORS[c.state]))
             for col, item in enumerate(
                 (
@@ -216,10 +221,10 @@ class ScanProgressPage(Page):
         for f in result.findings:
             row = self.findings.rowCount()
             self.findings.insertRow(row)
-            sev = QTableWidgetItem(f.severity.value)
+            sev = QTableWidgetItem(t(f.severity.value))
             sev.setForeground(QColor(_SEVERITY_COLORS[f.severity.value]))
             for col, item in enumerate(
-                (sev, QTableWidgetItem(f.confidence.value), QTableWidgetItem(f.title),
+                (sev, QTableWidgetItem(t(f.confidence.value)), QTableWidgetItem(f.title),
                  QTableWidgetItem(f.affected_resource))
             ):  # fmt: skip
                 self.findings.setItem(row, col, item)
@@ -230,18 +235,31 @@ class ScanProgressPage(Page):
         self.session = session
         s = summarize(session)
         risk = assess_risk(session)
-        run = "Scan cancelled" if session.state is SessionState.CANCELLED else "Scan finished"
+        run = t("Scan cancelled") if session.state is SessionState.CANCELLED else t("Scan finished")
         self.subtitle.setText(
-            f"Session {session.session_id[:8]} · authorized by {session.authorized_by} · "
-            f"read-only · {session.state.value}"
+            t(
+                "Session {id} · authorized by {who} · read-only · {state}",
+                id=session.session_id[:8],
+                who=session.authorized_by,
+                state=t(session.state.value),
+            )
         )
         self.status.setText(
-            f"{run}. Assessment: {VERDICT_LABELS[s.verdict]}. "
-            f"{s.completed_checks} of {s.total_checks} checks completed, "
-            f"{s.incomplete_checks} incomplete; {s.findings} finding(s). "
-            f"Weighted coverage {risk.coverage_percent:.0f}%, relative risk "
-            f"{risk.score:.0f}/100 ({risk.confidence.value} confidence). "
-            "Incomplete checks are not treated as passed."
+            t(
+                "{run}. Assessment: {verdict}. {done} of {total} checks completed, "
+                "{incomplete} incomplete; {n} finding(s). Weighted coverage {cov}%, relative "
+                "risk {score}/100 ({conf} confidence). Incomplete checks are not treated as "
+                "passed.",
+                run=run,
+                verdict=t(VERDICT_LABELS[s.verdict]),
+                done=s.completed_checks,
+                total=s.total_checks,
+                incomplete=s.incomplete_checks,
+                n=s.findings,
+                cov=f"{risk.coverage_percent:.0f}",
+                score=f"{risk.score:.0f}",
+                conf=t(risk.confidence.value),
+            )
         )
         self.scan_finished.emit(session)
 

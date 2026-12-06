@@ -39,6 +39,10 @@ EXAMPLE_CONFIG = """# ALBIZ configuration. Copy to albiz.toml in this folder to 
 
 log_level = "INFO"
 
+[ui]
+# "auto" follows the Windows display language; "en" or "tr" forces one.
+language = "auto"
+
 [scan]
 # max_files_per_scan = 200000
 # event_log_days = 7

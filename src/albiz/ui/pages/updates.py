@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from albiz.domain.models import utc_now
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.updates.online import fetch_latest
@@ -35,28 +36,30 @@ class UpdatesPage(Page):
         parent: QWidget | None = None,
     ):
         super().__init__(
-            "Update Center",
-            "Rule packages are accepted only when signed by a key built into ALBIZ. They add "
-            "to the bundled rules and are verified again every time they are loaded.",
+            t("Update Center"),
+            t(
+                "Rule packages are accepted only when signed by a key built into ALBIZ. They "
+                "add to the bundled rules and are verified again every time they are loaded."
+            ),
             parent,
         )
         self.store = store
         self.endpoint = endpoint
         self.freshness_days = freshness_days
         grid = QGridLayout()
-        self.active = Card("Active rules", "-", "")
-        self.package = Card("Signed package", "-", "")
-        self.keys = Card("Trusted keys", "-", "Bundled in this ALBIZ build")
+        self.active = Card(t("Active rules"), "-", "")
+        self.package = Card(t("Signed package"), "-", "")
+        self.keys = Card(t("Trusted keys"), "-", t("Bundled in this ALBIZ build"))
         for i, c in enumerate((self.active, self.package, self.keys)):
             grid.addWidget(c, 0, i)
         self.root.addLayout(grid)
 
         bar = QHBoxLayout()
-        self.import_btn = QPushButton("Import package file...")
-        self.online_btn = QPushButton("Check online")
+        self.import_btn = QPushButton(t("Import package file..."))
+        self.online_btn = QPushButton(t("Check online"))
         self.online_btn.setEnabled(bool(endpoint))
         self.online_btn.setToolTip(
-            endpoint or "No update endpoint configured (updates.endpoint in albiz.toml)."
+            endpoint or t("No update endpoint configured (updates.endpoint in albiz.toml).")
         )
         bar.addWidget(self.import_btn)
         bar.addWidget(self.online_btn)
@@ -65,7 +68,7 @@ class UpdatesPage(Page):
         self.status = QLabel("")
         self.status.setWordWrap(True)
         self.root.addWidget(self.status)
-        self.root.addWidget(QLabel("Update log"))
+        self.root.addWidget(QLabel(t("Update log")))
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.root.addWidget(self.log, 1)
@@ -77,36 +80,37 @@ class UpdatesPage(Page):
     def refresh(self) -> None:
         active = self.store.load()
         self.active.set(
-            (active.rule_set.rule_files and f"{active.rule_set.rule_files} rule file(s)") or "-",
+            (active.rule_set.rule_files and t("{n} rule file(s)", n=active.rule_set.rule_files))
+            or "-",
             active.label,
         )
         if active.package:
             m = active.package.manifest
             color = None
-            note = f"created {m.created_at:%Y-%m-%d}"
+            note = t("created {d}", d=f"{m.created_at:%Y-%m-%d}")
             if m.expires_at:
-                note += f", expires {m.expires_at:%Y-%m-%d}"
+                note += ", " + t("expires {d}", d=f"{m.expires_at:%Y-%m-%d}")
                 if m.expires_at - utc_now() < timedelta(days=3):
                     color = COLORS["medium"]
             if utc_now() - m.created_at > timedelta(days=self.freshness_days):
-                note += f" (older than {self.freshness_days} days)"
+                note += " " + t("(older than {n} days)", n=self.freshness_days)
                 color = COLORS["medium"]
             self.package.set(f"v{m.version}", note, color)
         elif active.problem:
-            self.package.set("Rejected", active.problem, COLORS["critical"])
+            self.package.set(t("Rejected"), active.problem, COLORS["critical"])
         else:
-            self.package.set("None", "Only bundled rules are in use.")
+            self.package.set(t("None"), t("Only bundled rules are in use."))
         try:
             n = len(self.store.anchors)
             self.keys.set(str(n), ", ".join(k[:8] for k in self.store.anchors))
         except Exception as exc:
-            self.keys.set("Error", str(exc), COLORS["critical"])
+            self.keys.set(t("Error"), str(exc), COLORS["critical"])
         logf = self.store.dir / "updates.log"
         self.log.setPlainText(logf.read_text(encoding="utf-8") if logf.is_file() else "")
 
     def _choose_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
-            self, "Import ALBIZ rule package", "", "ALBIZ package (*.zip)"
+            self, t("Import ALBIZ rule package"), "", t("ALBIZ package (*.zip)")
         )
         if path:
             self.import_file(Path(path))
@@ -115,14 +119,14 @@ class UpdatesPage(Page):
         try:
             return self._install(path.read_bytes(), f"file:{path.name}")
         except OSError as exc:
-            self._say(f"Could not read {path.name}: {exc}", bad=True)
+            self._say(t("Could not read {name}: {e}", name=path.name, e=exc), bad=True)
             return False
 
     def check_online(self) -> bool:
         try:
             data = fetch_latest(self.endpoint)
         except (OSError, PackageError) as exc:
-            self._say(f"Online check failed: {exc}", bad=True)
+            self._say(t("Online check failed: {e}", e=exc), bad=True)
             return False
         return self._install(data, "online")
 
@@ -130,10 +134,10 @@ class UpdatesPage(Page):
         try:
             pkg = self.store.install(data, source)
         except PackageError as exc:
-            self._say(f"Package rejected: {exc}", bad=True)
+            self._say(t("Package rejected: {e}", e=exc), bad=True)
             self.refresh()
             return False
-        self._say(f"Installed {pkg.label}. New scans use it.")
+        self._say(t("Installed {label}. New scans use it.", label=pkg.label))
         self.refresh()
         return True
 

@@ -25,6 +25,7 @@ from albiz.domain.enums import PrivilegeLevel
 from albiz.domain.models import ScanSession
 from albiz.remediation.engine import RemediationEngine, is_elevated
 from albiz.remediation.ops import SystemOps, WindowsSystemOps
+from albiz.ui.i18n import t
 from albiz.ui.logo import app_icon, mark_pixmap
 from albiz.ui.ornament import OrnamentSidebar
 from albiz.ui.pages.dashboard import DashboardPage
@@ -57,9 +58,11 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.runner = runner
         self._rights = (
-            "Elevated" if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR else "Not elevated"
+            t("Elevated")
+            if ctx.host.privilege is PrivilegeLevel.ADMINISTRATOR
+            else t("Not elevated")
         )
-        self.setWindowTitle(f"{PRODUCT_NAME} — Portable Endpoint Security")
+        self.setWindowTitle(f"{PRODUCT_NAME} — " + t("Portable Endpoint Security"))
         self.auto_report = auto_report
         self.setWindowIcon(app_icon())
         self.resize(1280, 800)
@@ -85,8 +88,8 @@ class MainWindow(QMainWindow):
         self.progress = ScanProgressPage(
             runner, default_module_registry(ctx.settings) if registry is None else registry
         )
-        self.add_page("Dashboard", self.dashboard)
-        self.add_page("New Scan", self.new_scan)
+        self.add_page(t("Dashboard"), self.dashboard)
+        self.add_page(t("New Scan"), self.new_scan)
         self.findings = FindingsPage()
         self.risk = RiskPage()
         self.reports = ReportsPage(ctx.report_dir)
@@ -97,40 +100,40 @@ class MainWindow(QMainWindow):
                 is_elevated(ctx.host),
             )
         )
-        self.add_page("Scan Progress", self.progress)
-        self.add_page("Security Findings", self.findings)
-        self.add_page("Risk Overview", self.risk)
-        self.add_page("Reports & History", self.reports)
-        self.add_page("Remediation Center", self.remediation)
+        self.add_page(t("Scan Progress"), self.progress)
+        self.add_page(t("Security Findings"), self.findings)
+        self.add_page(t("Risk Overview"), self.risk)
+        self.add_page(t("Reports & History"), self.reports)
+        self.add_page(t("Remediation Center"), self.remediation)
         self.updates = UpdatesPage(
             RuleStore(ctx.paths.rules),
             ctx.settings.updates.endpoint if ctx.settings.updates.enabled else "",
             ctx.settings.updates.freshness_warning_days,
         )
-        self.add_page("Update Center", self.updates)
+        self.add_page(t("Update Center"), self.updates)
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
-        self.add_page("Settings", SettingsPage(ctx))
-        self.add_page("About ALBIZ", _about_page())
+        self.add_page(t("Settings"), SettingsPage(ctx))
+        self.add_page(t("About ALBIZ"), _about_page())
 
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         self.nav.setCurrentRow(0)
         self.new_scan.session_authorized.connect(self.start_scan)
         self.progress.scan_finished.connect(self._on_scan_finished)
-        self._set_status("No scan active")
+        self._set_status(t("No scan active"))
 
     def _set_status(self, text: str) -> None:
         self.statusBar().showMessage(
-            f"{PRODUCT_NAME} {__version__} · Read-only · {self._rights} · {text}"
+            f"{PRODUCT_NAME} {__version__} · " + t("Read-only") + f" · {self._rights} · {text}"
         )
 
     def start_scan(self, session: ScanSession) -> None:
         if self.progress.running:
-            self.new_scan.result.setText("A scan is already running; wait for it or cancel it.")
+            self.new_scan.result.setText(t("A scan is already running; wait for it or cancel it."))
             return
         self.progress.start(session)
         self.show_page("progress")
-        self._set_status(f"Scan {session.session_id[:8]} running")
+        self._set_status(t("Scan {id} running", id=session.session_id[:8]))
 
     def _on_scan_finished(self, session: ScanSession) -> None:
         self.dashboard.apply_scan(session)
@@ -139,8 +142,11 @@ class MainWindow(QMainWindow):
         self.remediation.apply_scan(session)
         # the report goes to the ALBIZ media (never the host); failure is shown, not fatal
         bundle = self.reports.save(session) if self.auto_report else None
-        saved = f" · report {bundle.folder.name}" if bundle else ""
-        self._set_status(f"Last scan {session.session_id[:8]}: {session.state.value}{saved}")
+        saved = " · " + t("report {name}", name=bundle.folder.name) if bundle else ""
+        self._set_status(
+            t("Last scan {id}: {state}", id=session.session_id[:8], state=t(session.state.value))
+            + saved
+        )
 
     def _build_sidebar(self) -> QWidget:
         side = OrnamentSidebar()
@@ -152,7 +158,7 @@ class MainWindow(QMainWindow):
         logo.setPixmap(mark_pixmap(48))
         brand = QLabel(PRODUCT_NAME)
         brand.setObjectName("brand")
-        tag = QLabel(TAGLINE)
+        tag = QLabel(t(TAGLINE))
         tag.setObjectName("tagline")
         head = QHBoxLayout()
         head.addWidget(logo)
@@ -189,11 +195,14 @@ class MainWindow(QMainWindow):
 
 def _about_page() -> Page:
     page = Page(
-        "About ALBIZ",
-        f"{PRODUCT_NAME} {__version__} — Portable Endpoint Security & Threat Assessment "
-        "Platform.\nDefensive use only, on systems you are authorized to assess. "
-        "ALBIZ never claims a host is completely clean; results always state their "
-        "coverage and confidence.\nStatus: early development — not production-ready.",
+        t("About ALBIZ"),
+        f"{PRODUCT_NAME} {__version__} — "
+        + t(
+            "Portable Endpoint Security & Threat Assessment Platform.\nDefensive use only, "
+            "on systems you are authorized to assess. ALBIZ never claims a host is "
+            "completely clean; results always state their coverage and confidence.\n"
+            "Status: preview release, not production-ready."
+        ),
     )
     page.page_id = "about"
     page.root.addStretch(1)

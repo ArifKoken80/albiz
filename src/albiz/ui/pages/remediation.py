@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from albiz.domain.models import ApprovalRecord, ScanSession
 from albiz.remediation.engine import Plan, RemediationEngine, RemediationError
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
 
@@ -41,10 +42,12 @@ class RemediationPage(Page):
         self, engine: RemediationEngine, confirm: bool = True, parent: QWidget | None = None
     ):
         super().__init__(
-            "Remediation Center",
-            "Fixes ALBIZ can apply for findings of the last scan. Nothing changes until you "
-            "review the exact changes and approve one action. A backup is taken first and "
-            "every action can be rolled back.",
+            t("Remediation Center"),
+            t(
+                "Fixes ALBIZ can apply for findings of the last scan. Nothing changes until you "
+                "review the exact changes and approve one action. A backup is taken first and "
+                "every action can be rolled back."
+            ),
             parent,
         )
         self.engine = engine
@@ -52,17 +55,19 @@ class RemediationPage(Page):
         self._plans: list[Plan] = []
         if not engine.elevated:
             note = QLabel(
-                "ALBIZ is not running as administrator: fixes can be previewed but not "
-                "applied or rolled back."
+                t(
+                    "ALBIZ is not running as administrator: fixes can be previewed but not "
+                    "applied or rolled back."
+                )
             )
             note.setWordWrap(True)
             self.root.addWidget(note)
 
         split = QSplitter()
-        self.table = _table(["Fix", "Changes", "State"])
+        self.table = _table([t("Fix"), t("Changes"), t("State")])
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("Run a scan, then select a proposed fix.")
+        self.preview.setPlaceholderText(t("Run a scan, then select a proposed fix."))
         split.addWidget(self.table)
         split.addWidget(self.preview)
         split.setSizes([350, 450])
@@ -70,9 +75,9 @@ class RemediationPage(Page):
 
         bar = QHBoxLayout()
         self.operator = QLineEdit()
-        self.operator.setPlaceholderText("Your name (recorded in the audit log)")
-        self.reviewed = QCheckBox("I reviewed the exact changes and consequences")
-        self.apply_btn = QPushButton("Apply selected fix")
+        self.operator.setPlaceholderText(t("Your name (recorded in the audit log)"))
+        self.reviewed = QCheckBox(t("I reviewed the exact changes and consequences"))
+        self.apply_btn = QPushButton(t("Apply selected fix"))
         self.apply_btn.setEnabled(False)
         for w in (self.operator, self.reviewed, self.apply_btn):
             bar.addWidget(w)
@@ -82,10 +87,10 @@ class RemediationPage(Page):
         self.status.setWordWrap(True)
         self.root.addWidget(self.status)
 
-        self.root.addWidget(QLabel("Applied actions (backups on this ALBIZ media)"))
-        self.done = _table(["Fix", "Operator", "Action id", "Rolled back"])
+        self.root.addWidget(QLabel(t("Applied actions (backups on this ALBIZ media)")))
+        self.done = _table([t("Fix"), t("Operator"), t("Action id"), t("Rolled back")])
         self.root.addWidget(self.done, 1)
-        self.rollback_btn = QPushButton("Roll back selected action")
+        self.rollback_btn = QPushButton(t("Roll back selected action"))
         self.root.addWidget(self.rollback_btn)
 
         self.table.itemSelectionChanged.connect(self._show)
@@ -103,16 +108,16 @@ class RemediationPage(Page):
             self._plans = self.engine.propose(session)
         except Exception as exc:
             self._plans = []
-            self._say(f"Could not read the current settings: {exc}", bad=True)
+            self._say(t("Could not read the current settings: {e}", e=exc), bad=True)
         self.table.setRowCount(len(self._plans))
         for row, p in enumerate(self._plans):
-            state = p.action.state.value if p.needed else "already set"
+            state = t(p.action.state.value) if p.needed else t("already set")
             for col, text in enumerate((p.fix.title, str(len(p.changes)), state)):
                 self.table.setItem(row, col, QTableWidgetItem(text))
         self.table.resizeColumnsToContents()
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         if not self._plans:
-            self.preview.setPlainText("No fix in the ALBIZ catalogue applies to this scan.")
+            self.preview.setPlainText(t("No fix in the ALBIZ catalogue applies to this scan."))
         else:
             self.table.selectRow(0)
 
@@ -145,7 +150,7 @@ class RemediationPage(Page):
             return
         if self._confirm:
             answer = QMessageBox.question(
-                self, "Apply fix?", p.preview() + "\n\nApply this change now?"
+                self, t("Apply fix?"), p.preview() + "\n\n" + t("Apply this change now?")
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
@@ -154,14 +159,14 @@ class RemediationPage(Page):
         )
         try:
             action = self.engine.execute(p, approval)
-            msg = f"{p.fix.title}: {action.state.value}."
+            msg = f"{p.fix.title}: {t(action.state.value)}."
             if p.fix.reboot_required:
-                msg += " Restart the computer for it to take effect."
+                msg += " " + t("Restart the computer for it to take effect.")
             self._say(msg)
         except RemediationError as exc:
             self._say(str(exc), bad=True)
         row = self._plans.index(p)
-        self.table.setItem(row, 2, QTableWidgetItem(p.action.state.value))
+        self.table.setItem(row, 2, QTableWidgetItem(t(p.action.state.value)))
         self.reviewed.setChecked(False)
         self._update_button()
         self.refresh_history()
@@ -170,7 +175,12 @@ class RemediationPage(Page):
         self._history = self.engine.history()
         self.done.setRowCount(len(self._history))
         for row, h in enumerate(self._history):
-            cells = (h["title"], h["operator"], h["action_id"], "yes" if h["rolled_back"] else "")
+            cells = (
+                h["title"],
+                h["operator"],
+                h["action_id"],
+                t("yes") if h["rolled_back"] else "",
+            )
             for col, text in enumerate(cells):
                 self.done.setItem(row, col, QTableWidgetItem(str(text)))
         self.done.resizeColumnsToContents()
@@ -179,18 +189,18 @@ class RemediationPage(Page):
         rows = {i.row() for i in self.done.selectedItems()}
         operator = self.operator.text().strip()
         if not rows or not operator:
-            self._say("Select an applied action and enter your name first.", bad=True)
+            self._say(t("Select an applied action and enter your name first."), bad=True)
             return
         h = self._history[min(rows)]
         if self._confirm:
             answer = QMessageBox.question(
-                self, "Roll back?", f"Restore the previous values for:\n{h['title']}?"
+                self, t("Roll back?"), t("Restore the previous values for:") + f"\n{h['title']}?"
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
         try:
             restored = self.engine.rollback(h["action_id"], operator)
-            self._say("Rolled back: " + "; ".join(restored))
+            self._say(t("Rolled back:") + " " + "; ".join(restored))
         except RemediationError as exc:
             self._say(str(exc), bad=True)
         self.refresh_history()

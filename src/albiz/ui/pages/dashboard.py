@@ -30,6 +30,7 @@ from albiz.application.self_check import SelfCheckReport, SelfCheckTask
 from albiz.application.summary import VERDICT_LABELS, summarize
 from albiz.domain.enums import AssessmentVerdict, CoverageState, ElevationType, SupportStatus
 from albiz.domain.models import ScanSession
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 from albiz.ui.workers import TaskRunner, TaskWorker
@@ -82,12 +83,12 @@ SUPPORT_COLORS = {
 def state_from_context(ctx: AppContext) -> DashboardState:
     h = ctx.host
     lc = ctx.compatibility.lifecycle
-    role = "Domain controller" if h.is_domain_controller else h.role.value.capitalize()
+    role = t("Domain controller") if h.is_domain_controller else t(h.role.value).capitalize()
     privilege = {
-        ElevationType.FULL: "elevated",
-        ElevationType.LIMITED: "admin, not elevated",
-    }.get(h.elevation, "standard user")
-    version = " ".join(p for p in (h.display_version, f"build {h.os_build}") if p)
+        ElevationType.FULL: t("elevated"),
+        ElevationType.LIMITED: t("admin, not elevated"),
+    }.get(h.elevation, t("standard user"))
+    version = " ".join(p for p in (h.display_version, t("build {n}", n=h.os_build)) if p)
     return DashboardState(
         hostname=h.hostname,
         host_note=f"{role} · {h.architecture} · {privilege}",
@@ -101,7 +102,9 @@ class DashboardPage(Page):
     page_id = "dashboard"
 
     def __init__(self, ctx: AppContext, runner: TaskRunner, parent: QWidget | None = None):
-        super().__init__("Dashboard", "Overview of this host and the latest assessment.", parent)
+        super().__init__(
+            t("Dashboard"), t("Overview of this host and the latest assessment."), parent
+        )
         self._paths = ctx.paths
         self._runner = runner
         self._worker: TaskWorker | None = None
@@ -109,14 +112,14 @@ class DashboardPage(Page):
         grid = QGridLayout()
         grid.setSpacing(12)
         self.cards = {
-            "host": Card("Host"),
-            "os": Card("Operating system"),
-            "last_scan": Card("Last scan"),
-            "assessment": Card("Overall assessment"),
-            "critical": Card("Critical findings"),
-            "high": Card("High-risk findings"),
-            "coverage": Card("Scan coverage"),
-            "versions": Card("Engine / rules"),
+            "host": Card(t("Host")),
+            "os": Card(t("Operating system")),
+            "last_scan": Card(t("Last scan")),
+            "assessment": Card(t("Overall assessment")),
+            "critical": Card(t("Critical findings")),
+            "high": Card(t("High-risk findings")),
+            "coverage": Card(t("Scan coverage")),
+            "versions": Card(t("Engine / rules")),
         }
         for i, card in enumerate(self.cards.values()):
             grid.addWidget(card, i // 4, i % 4)
@@ -124,14 +127,14 @@ class DashboardPage(Page):
 
         # --- self-check panel: exercises the background worker infrastructure
         bar = QHBoxLayout()
-        self.check_btn = QPushButton("Run self-check")
+        self.check_btn = QPushButton(t("Run self-check"))
         self.check_btn.setObjectName("primary")
-        self.cancel_btn = QPushButton("Cancel")
+        self.cancel_btn = QPushButton(t("Cancel"))
         self.cancel_btn.setEnabled(False)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1000)
         self.progress.setTextVisible(False)
-        self.status = QLabel("Self-check not run.")
+        self.status = QLabel(t("Self-check not run."))
         self.status.setObjectName("pageSubtitle")
         bar.addWidget(self.check_btn)
         bar.addWidget(self.cancel_btn)
@@ -140,7 +143,7 @@ class DashboardPage(Page):
         self.root.addWidget(self.status)
 
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Check", "State", "Detail"])
+        self.table.setHorizontalHeaderLabels([t("Check"), t("State"), t("Detail")])
         self.table.verticalHeader().setVisible(False)
         header = self.table.horizontalHeader()
         header.setStretchLastSection(True)
@@ -159,19 +162,22 @@ class DashboardPage(Page):
         c = self.cards
         c["host"].set(s.hostname, s.host_note)
         c["os"].set(s.os_label, s.os_note, s.os_color)
-        c["last_scan"].set(s.last_scan or "No scan yet", "" if s.last_scan else "Run an assessment")
+        c["last_scan"].set(
+            s.last_scan or t("No scan yet"), "" if s.last_scan else t("Run an assessment")
+        )
         c["assessment"].set(
-            s.assessment or "Not assessed",
-            "" if s.assessment else "No scan has been performed on this host",
+            s.assessment or t("Not assessed"),
+            "" if s.assessment else t("No scan has been performed on this host"),
             None if s.assessment else COLORS["muted"],
         )
-        c["critical"].set("—" if s.critical is None else str(s.critical), "No data")
-        c["high"].set("—" if s.high is None else str(s.high), "No data")
+        c["critical"].set("—" if s.critical is None else str(s.critical), t("No data"))
+        c["high"].set("—" if s.high is None else str(s.high), t("No data"))
         c["coverage"].set(
-            "—" if s.coverage_percent is None else f"{s.coverage_percent:.0f}%", "No data"
+            "—" if s.coverage_percent is None else f"{s.coverage_percent:.0f}%", t("No data")
         )
         c["versions"].set(
-            f"ALBIZ {__version__}", f"Rules: {s.rule_version or current_rule_label()}"
+            f"ALBIZ {__version__}",
+            t("Rules: {label}", label=s.rule_version or current_rule_label()),
         )
 
     def apply_scan(self, session: ScanSession) -> None:
@@ -181,19 +187,23 @@ class DashboardPage(Page):
         risk = assess_risk(session, cov)
         c = self.cards
         when = (session.finished_at or session.created_at).astimezone().strftime("%Y-%m-%d %H:%M")
-        c["last_scan"].set(when, f"{session.profile.kind.value} · {session.state.value}")
+        c["last_scan"].set(when, f"{t(session.profile.kind.value)} · {t(session.state.value)}")
         c["assessment"].set(
-            VERDICT_LABELS[s.verdict],
-            f"Risk {risk.score:.0f}/100 · {risk.confidence.value} confidence · "
-            f"{s.findings} finding(s)",
+            t(VERDICT_LABELS[s.verdict]),
+            t(
+                "Risk {score}/100 · {conf} confidence · {n} finding(s)",
+                score=f"{risk.score:.0f}",
+                conf=t(risk.confidence.value),
+                n=s.findings,
+            ),
             VERDICT_COLORS.get(s.verdict),
         )
-        c["critical"].set(str(s.critical), "From completed checks only")
-        c["high"].set(str(s.high), "From completed checks only")
+        c["critical"].set(str(s.critical), t("From completed checks only"))
+        c["high"].set(str(s.high), t("From completed checks only"))
         c["coverage"].set(
-            f"{cov.percent:.0f}% weighted",
-            f"{s.completed_checks} / {s.total_checks} checks completed"
-            + (f" · largest gap: {cov.gaps[0].title}" if cov.gaps else ""),
+            t("{p}% weighted", p=f"{cov.percent:.0f}"),
+            t("{done} / {total} checks completed", done=s.completed_checks, total=s.total_checks)
+            + (" · " + t("largest gap: {title}", title=cov.gaps[0].title) if cov.gaps else ""),
             COLORS["medium"] if cov.gaps else None,
         )
 
@@ -204,14 +214,16 @@ class DashboardPage(Page):
             return
         self.table.setRowCount(0)
         self.progress.setValue(0)
-        self.status.setText("Running self-check…")
+        self.status.setText(t("Running self-check…"))
         self.check_btn.setEnabled(False)
         self.cancel_btn.setEnabled(True)
         w = self._runner.start(SelfCheckTask(self._paths))
         w.signals.progress.connect(self._on_progress)
         w.signals.succeeded.connect(self._on_done)
-        w.signals.failed.connect(lambda msg: self.status.setText(f"Self-check failed: {msg}"))
-        w.signals.cancelled.connect(lambda: self.status.setText("Self-check cancelled."))
+        w.signals.failed.connect(
+            lambda msg: self.status.setText(t("Self-check failed: {msg}", msg=msg))
+        )
+        w.signals.cancelled.connect(lambda: self.status.setText(t("Self-check cancelled.")))
         w.signals.finished.connect(self._on_finished)
         self._worker = w
 
@@ -219,16 +231,16 @@ class DashboardPage(Page):
         if self._worker is not None:
             self._worker.cancel()
             self.cancel_btn.setEnabled(False)
-            self.status.setText("Cancelling…")
+            self.status.setText(t("Cancelling…"))
 
     def _on_progress(self, fraction: float, message: str) -> None:
         self.progress.setValue(int(fraction * 1000))
-        self.status.setText(f"Checking: {message}")
+        self.status.setText(t("Checking: {m}", m=message))
 
     def _on_done(self, report: SelfCheckReport) -> None:
         self.table.setRowCount(len(report.checks))
         for row, chk in enumerate(report.checks):
-            state = QTableWidgetItem(chk.state.value)
+            state = QTableWidgetItem(t(chk.state.value))
             state.setForeground(QColor(STATE_COLORS[chk.state]))
             self.table.setItem(row, 0, QTableWidgetItem(chk.title))
             self.table.setItem(row, 1, state)
@@ -237,9 +249,9 @@ class DashboardPage(Page):
         self.table.resizeColumnToContents(1)
         incomplete = sum(c.state is not CoverageState.COMPLETED for c in report.checks)
         self.status.setText(
-            "Self-check completed: all checks passed."
+            t("Self-check completed: all checks passed.")
             if report.ok
-            else f"Self-check completed with {incomplete} incomplete check(s). See details."
+            else t("Self-check completed with {n} incomplete check(s). See details.", n=incomplete)
         )
 
     def _on_finished(self) -> None:

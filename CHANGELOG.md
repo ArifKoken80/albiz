@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Turkish interface
+- The interface is available in Turkish: menus, pages, buttons, tables, states,
+  severities, module names and verdicts. "Automatic" follows the Windows display
+  language; change it under Settings or with `[ui] language` in albiz.toml (takes
+  effect on restart). Finding texts and reports stay English for now.
+
 ### Comparing scans
 - Compare two saved reports in Reports & History or with `--compare A B`: new
   findings, severity increases, still open, and resolved. A finding only counts as

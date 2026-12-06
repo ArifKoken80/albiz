@@ -242,7 +242,7 @@ class TestNewScan:
         assert session.state is SessionState.AUTHORIZED
         assert session.authorized_by == "analyst"
         assert session.profile.mode is ScanMode.READ_ONLY
-        assert "no checks were run" in page.result.text()
+        assert "The scan is starting" in page.result.text()
         assert not page.confirm.isChecked()  # fresh confirmation for the next scan
 
     def test_server_profile_is_low_impact(self, qtbot: Any, tmp_path: Path) -> None:

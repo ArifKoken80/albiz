@@ -22,6 +22,7 @@ from albiz.domain.models import ScanSession
 from albiz.reporting.compare import compare, load_report, render_text
 from albiz.reporting.history import HistoryEntry, ScanHistory
 from albiz.reporting.writer import ReportBundle, verify_bundle, write_bundle
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Page
 
@@ -33,20 +34,23 @@ class ReportsPage(Page):
 
     def __init__(self, reports_dir: Path, parent: QWidget | None = None):
         super().__init__(
-            "Reports & History",
-            f"Reports are saved on the ALBIZ media in {reports_dir}. Each has "
-            "JSON, HTML and PDF versions and a SHA256SUMS integrity file.",
+            t("Reports & History"),
+            t(
+                "Reports are saved on the ALBIZ media in {dir}. Each has JSON, HTML and PDF "
+                "versions and a SHA256SUMS integrity file.",
+                dir=reports_dir,
+            ),
             parent,
         )
         self.reports_dir = reports_dir
         self.history = ScanHistory(reports_dir)
         bar = QHBoxLayout()
-        self.open_html = QPushButton("Open HTML report")
-        self.open_folder = QPushButton("Open folder")
-        self.verify = QPushButton("Verify integrity")
-        self.compare_btn = QPushButton("Compare selected")
-        self.compare_btn.setToolTip("Select two reports (Ctrl+click) to see what changed.")
-        self.refresh_btn = QPushButton("Rebuild index")
+        self.open_html = QPushButton(t("Open HTML report"))
+        self.open_folder = QPushButton(t("Open folder"))
+        self.verify = QPushButton(t("Verify integrity"))
+        self.compare_btn = QPushButton(t("Compare selected"))
+        self.compare_btn.setToolTip(t("Select two reports (Ctrl+click) to see what changed."))
+        self.refresh_btn = QPushButton(t("Rebuild index"))
         for b in (
             self.open_html,
             self.open_folder,
@@ -62,7 +66,16 @@ class ReportsPage(Page):
         self.root.addWidget(self.status)
         self.table = QTableWidget(0, 8)
         self.table.setHorizontalHeaderLabels(
-            ["Date", "Host", "Profile", "State", "Verdict", "Risk", "Coverage", "Findings"]
+            [
+                t("Date"),
+                t("Host"),
+                t("Profile"),
+                t("State"),
+                t("Verdict"),
+                t("Risk"),
+                t("Coverage"),
+                t("Findings"),
+            ]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -90,10 +103,12 @@ class ReportsPage(Page):
             self.history.record(bundle.data, bundle.folder)
         except OSError as exc:
             log.warning("report not saved: %s", exc)
-            self._say(f"Report could not be saved (is the media read-only?): {exc}", bad=True)
+            self._say(
+                t("Report could not be saved (is the media read-only?): {e}", e=exc), bad=True
+            )
             return None
         note = f" ({'; '.join(bundle.notes)})" if bundle.notes else ""
-        self._say(f"Report saved: {bundle.folder.name}{note}")
+        self._say(t("Report saved: {name}", name=bundle.folder.name) + note)
         self.refresh()
         return bundle
 
@@ -109,9 +124,9 @@ class ReportsPage(Page):
                 (
                     h.created_at[:19].replace("T", " "),
                     h.hostname,
-                    h.profile,
-                    h.state,
-                    h.verdict,
+                    t(h.profile),
+                    t(h.state),
+                    t(h.verdict),
                     f"{h.risk_score:.0f}",
                     f"{h.coverage:.0f}%",
                     str(h.findings),
@@ -127,7 +142,7 @@ class ReportsPage(Page):
         if self.history.path.is_file():
             self.history.path.unlink()
         n = self.history.rebuild()
-        self._say(f"Index rebuilt from {n} report folder(s).")
+        self._say(t("Index rebuilt from {n} report folder(s).", n=n))
         self.refresh()
 
     def selected_folder(self) -> Path | None:
@@ -143,22 +158,22 @@ class ReportsPage(Page):
     def compare_selected(self) -> str | None:
         folders = self.selected_folders()
         if len(folders) != 2:
-            self._say("Select exactly two reports to compare (Ctrl+click).", bad=True)
+            self._say(t("Select exactly two reports to compare (Ctrl+click)."), bad=True)
             return None
         try:
             text = render_text(compare(load_report(folders[0]), load_report(folders[1])))
         except (OSError, ValueError, KeyError) as exc:
-            self._say(f"Cannot compare: {exc}", bad=True)
+            self._say(t("Cannot compare: {e}", e=exc), bad=True)
             return None
         self.comparison.setPlainText(text)
         self.comparison.setVisible(True)
-        self._say("Comparison below. 'Not re-checked' findings are not evidence of a fix.")
+        self._say(t("Comparison below. 'Not re-checked' findings are not evidence of a fix."))
         return text
 
     def verify_selected(self) -> dict[str, str] | None:
         folder = self.selected_folder()
         if folder is None:
-            self._say("Select a report first.", bad=True)
+            self._say(t("Select a report first."), bad=True)
             return None
         try:
             result = verify_bundle(folder)
@@ -168,19 +183,23 @@ class ReportsPage(Page):
         bad = {n: s for n, s in result.items() if s != "ok"}
         if bad:
             self._say(
-                "Integrity FAILED: " + ", ".join(f"{n} {s}" for n, s in bad.items()), bad=True
+                t("Integrity FAILED:") + " " + ", ".join(f"{n} {t(s)}" for n, s in bad.items()),
+                bad=True,
             )
         else:
             self._say(
-                f"Integrity OK: {len(result)} file(s) match SHA256SUMS. (Hashes detect "
-                "changes but are not a signature.)"
+                t(
+                    "Integrity OK: {n} file(s) match SHA256SUMS. (Hashes detect changes but "
+                    "are not a signature.)",
+                    n=len(result),
+                )
             )
         return result
 
     def _open(self, name: str) -> None:
         folder = self.selected_folder()
         if folder is None:
-            self._say("Select a report first.", bad=True)
+            self._say(t("Select a report first."), bad=True)
             return
         target = folder / name if name else folder
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(target)))

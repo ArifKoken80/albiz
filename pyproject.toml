@@ -56,6 +56,7 @@ ignore = ["S603"]  # subprocess use is centralized and reviewed in infra/process
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S108", "S314", "RUF001"]  # synthetic bind addresses, Turkish text; S314: parses our own generated SVG
 "tools/make_brand.py" = ["E501"]  # SVG/CSS template text
+"src/albiz/ui/locale_tr.py" = ["RUF001"]  # Turkish dotless i is intended
 
 [tool.mypy]
 python_version = "3.12"

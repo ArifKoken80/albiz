@@ -29,6 +29,7 @@ from albiz.application.catalog import MODULES, MODULES_BY_ID, AdminNeed, Impact,
 from albiz.application.context import AppContext
 from albiz.domain.enums import PrivilegeLevel, ScanMode, ScanProfileKind, TargetRole
 from albiz.domain.models import ScanProfile, ScanSession
+from albiz.ui.i18n import t
 from albiz.ui.theme import COLORS
 from albiz.ui.widgets import Card, Page
 
@@ -46,8 +47,8 @@ class NewScanPage(Page):
 
     def __init__(self, ctx: AppContext, parent: QWidget | None = None):
         super().__init__(
-            "New Scan",
-            "Choose what to assess. Review the plan, then confirm you are authorized.",
+            t("New Scan"),
+            t("Choose what to assess. Review the plan, then confirm you are authorized."),
             parent,
         )
         self.ctx = ctx
@@ -56,30 +57,32 @@ class NewScanPage(Page):
         self.is_server = host.role is TargetRole.SERVER
 
         target = Card(
-            "Target",
+            t("Target"),
             f"{host.hostname} — {host.os_name}",
-            f"{host.role.value} · build {host.os_build} · "
+            f"{t(host.role.value)} · {t('build {n}', n=host.os_build)} · "
             f"{ctx.compatibility.lifecycle.explanation}",
         )
         self.root.addWidget(target)
 
         form = QFormLayout()
         self.profile_box = QComboBox()
-        self.profile_box.addItem("Quick assessment", ScanProfileKind.QUICK)
-        self.profile_box.addItem("Full assessment", ScanProfileKind.FULL)
-        self.profile_box.addItem("Custom assessment", ScanProfileKind.CUSTOM)
-        form.addRow("Profile", self.profile_box)
+        self.profile_box.addItem(t("Quick assessment"), ScanProfileKind.QUICK)
+        self.profile_box.addItem(t("Full assessment"), ScanProfileKind.FULL)
+        self.profile_box.addItem(t("Custom assessment"), ScanProfileKind.CUSTOM)
+        form.addRow(t("Profile"), self.profile_box)
 
-        role_label = "Server (low-impact, read-only)" if self.is_server else "Workstation"
-        form.addRow("Target profile", QLabel(f"{role_label} — detected automatically"))
+        role_label = t("Server (low-impact, read-only)") if self.is_server else t("Workstation")
+        form.addRow(
+            t("Target profile"), QLabel(t("{role} — detected automatically", role=role_label))
+        )
 
         mode_row = QHBoxLayout()
-        self.read_only = QRadioButton("Read-only")
+        self.read_only = QRadioButton(t("Read-only"))
         self.read_only.setChecked(True)
-        self.assisted = QRadioButton("Assisted remediation")
+        self.assisted = QRadioButton(t("Assisted remediation"))
         self.assisted.setEnabled(False)
         self.assisted.setToolTip(
-            "Scans are always read-only. Review and approve fixes in the Remediation Center."
+            t("Scans are always read-only. Review and approve fixes in the Remediation Center.")
         )
         group = QButtonGroup(self)
         group.addButton(self.read_only)
@@ -87,29 +90,36 @@ class NewScanPage(Page):
         mode_row.addWidget(self.read_only)
         mode_row.addWidget(self.assisted)
         mode_row.addStretch(1)
-        form.addRow("Mode", mode_row)
+        form.addRow(t("Mode"), mode_row)
         warn = (
-            " Not recommended on production servers during business hours."
+            " " + t("Not recommended on production servers during business hours.")
             if self.is_server
             else ""
         )
         self.defender_scan = QCheckBox(
-            "Also run a Microsoft Defender quick scan (several minutes, uses CPU)." + warn
+            t("Also run a Microsoft Defender quick scan (several minutes, uses CPU).") + warn
         )
-        form.addRow("Defender scan", self.defender_scan)
+        form.addRow(t("Defender scan"), self.defender_scan)
         self.scan_paths = QLineEdit()
         self.scan_paths.setPlaceholderText(
-            "Optional extra folders for malware analysis, separated by ';'"
+            t("Optional extra folders for malware analysis, separated by ';'")
         )
         self.scan_paths.setToolTip(
-            "Malware analysis always checks Temp, Downloads, Startup and Public folders."
+            t("Malware analysis always checks Temp, Downloads, Startup and Public folders.")
         )
-        form.addRow("Extra folders", self.scan_paths)
+        form.addRow(t("Extra folders"), self.scan_paths)
         self.root.addLayout(form)
 
         self.table = QTableWidget(len(MODULES), 6)
         self.table.setHorizontalHeaderLabels(
-            ["Use", "Module", "Status", "Administrator", "Impact", "Access with current rights"]
+            [
+                t("Use"),
+                t("Module"),
+                t("Status"),
+                t("Administrator"),
+                t("Impact"),
+                t("Access with current rights"),
+            ]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -126,10 +136,10 @@ class NewScanPage(Page):
 
         auth = QHBoxLayout()
         self.operator = QLineEdit()
-        self.operator.setPlaceholderText("Operator name")
+        self.operator.setPlaceholderText(t("Operator name"))
         self.operator.setMaximumWidth(220)
-        self.confirm = QCheckBox("I confirm I am authorized to assess this computer.")
-        self.authorize_btn = QPushButton("Authorize scan")
+        self.confirm = QCheckBox(t("I confirm I am authorized to assess this computer."))
+        self.authorize_btn = QPushButton(t("Authorize scan"))
         self.authorize_btn.setObjectName("primary")
         self.authorize_btn.setEnabled(False)
         auth.addWidget(self.operator)
@@ -179,19 +189,21 @@ class NewScanPage(Page):
             on = applicable and spec.module_id in chosen
             use.setCheckState(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
             self.table.setItem(row, _COL_USE, use)
-            self.table.setItem(row, _COL_MODULE, QTableWidgetItem(spec.title))
-            status = "available" if spec.implemented else f"planned · Phase {spec.phase}"
+            self.table.setItem(row, _COL_MODULE, QTableWidgetItem(t(spec.title)))
+            status = t("available") if spec.implemented else t("planned · Phase {n}", n=spec.phase)
             if not applicable:
-                status = "not applicable"
+                status = t("not applicable")
             st = QTableWidgetItem(status)
             st.setForeground(QColor(COLORS["text"] if spec.implemented else COLORS["muted"]))
             self.table.setItem(row, _COL_STATUS, st)
-            self.table.setItem(row, _COL_ADMIN, QTableWidgetItem(spec.admin.value))
-            imp = QTableWidgetItem(spec.impact.value)
+            self.table.setItem(row, _COL_ADMIN, QTableWidgetItem(t(spec.admin.value)))
+            imp = QTableWidgetItem(t(spec.impact.value))
             imp.setForeground(QColor(IMPACT_COLORS[spec.impact]))
             self.table.setItem(row, _COL_IMPACT, imp)
             a = access.get(spec.module_id)
-            text = "—" if a is None else (f"Limited: {a.reason}" if a.limited else "Full")
+            text = (
+                "—" if a is None else (t("Limited: {r}", r=t(a.reason)) if a.limited else t("Full"))
+            )
             acc = QTableWidgetItem(text)
             if a is not None and a.limited:
                 acc.setForeground(QColor(COLORS["medium"]))
@@ -225,27 +237,35 @@ class NewScanPage(Page):
             worst = Impact.HIGH
         not_ready = sum(not s.implemented for s in specs)
         lines = [
-            f"Scope: {len(ids)} module(s). Mode: read-only — the host will not be modified.",
-            f"Expected performance impact: {worst.value}"
-            + (" (server profile: one worker, low priority)." if self.is_server else "."),
+            t("Scope: {n} module(s). Mode: read-only — the host will not be modified.", n=len(ids)),
+            t("Expected performance impact: {impact}", impact=t(worst.value))
+            + (" " + t("(server profile: one worker, low priority).") if self.is_server else "."),
             (
-                "Administrator rights: running elevated."
+                t("Administrator rights: running elevated.")
                 if elevated
-                else f"Administrator rights: {len(needs_admin)} module(s) will be limited. "
-                + self.ctx.compatibility.elevation_advice
+                else t("Administrator rights: {n} module(s) will be limited.", n=len(needs_admin))
+                + " "
+                + t(self.ctx.compatibility.elevation_advice)
             ),
-            "Remediation: never during a scan; fixes are proposed afterwards in the "
-            "Remediation Center and applied only with your approval.",
+            t(
+                "Remediation: never during a scan; fixes are proposed afterwards in the "
+                "Remediation Center and applied only with your approval."
+            ),
         ]
         if self.defender_scan.isChecked():
             lines.append(
-                "Defender quick scan: requested. It runs through Defender's own command-line "
-                "tool and can be cancelled; ALBIZ never changes Defender settings."
+                t(
+                    "Defender quick scan: requested. It runs through Defender's own command-line "
+                    "tool and can be cancelled; ALBIZ never changes Defender settings."
+                )
             )
         if not_ready:
             lines.append(
-                f"Note: {not_ready} selected module(s) are not implemented yet and will be "
-                "recorded as unsupported, not as passed."
+                t(
+                    "Note: {n} selected module(s) are not implemented yet and will be "
+                    "recorded as unsupported, not as passed.",
+                    n=not_ready,
+                )
             )
         self.summary.setText("\n".join(lines))
 
@@ -282,8 +302,12 @@ class NewScanPage(Page):
         ).authorize(self.operator.text())
         self.session = session
         self.result.setText(
-            f"Session {session.session_id[:8]} authorized by {session.authorized_by}. "
-            "Scan execution is not implemented yet (Phase 4): no checks were run."
+            t(
+                "Session {id} authorized by {who}. The scan is starting; follow it on "
+                "the Scan Progress page.",
+                id=session.session_id[:8],
+                who=session.authorized_by,
+            )
         )
         self.confirm.setChecked(False)  # every new scan needs a fresh confirmation
         self.session_authorized.emit(session)

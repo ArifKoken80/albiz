@@ -80,6 +80,9 @@ Run it as administrator for full coverage; without elevation ALBIZ still works
 and tells you exactly which checks were limited. The executables are not
 Authenticode-signed yet, so SmartScreen may warn.
 
+The interface speaks English and Turkish (Türkçe arayüz); it follows the Windows
+display language, or pick one under **Settings**.
+
 ## Principles
 
 - Defensive use only, on systems you are authorized to assess.

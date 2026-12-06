@@ -40,11 +40,17 @@ class UpdateSettings(_Section):
     freshness_warning_days: int = Field(default=14, ge=1, le=365)
 
 
+class UiSettings(_Section):
+    # "auto" follows the Windows display language (Turkish -> tr, otherwise en)
+    language: str = Field(default="auto", pattern=r"^(auto|en|tr)$")
+
+
 class Settings(_Section):
     log_level: str = Field(default="INFO", pattern=r"^(DEBUG|INFO|WARNING|ERROR)$")
     scan: ScanLimits = ScanLimits()
     reports: ReportSettings = ReportSettings()
     updates: UpdateSettings = UpdateSettings()
+    ui: UiSettings = UiSettings()
 
 
 def load_settings(path: Path) -> Settings:
@@ -56,3 +62,43 @@ def load_settings(path: Path) -> Settings:
         return Settings.model_validate(raw)
     except (tomllib.TOMLDecodeError, ValidationError, UnicodeDecodeError) as exc:
         raise ConfigError(f"invalid configuration in {path.name}: {exc}") from exc
+
+
+def set_ui_language(path: Path, code: str) -> None:
+    """Set ``[ui] language`` in albiz.toml, changing nothing else in the file.
+
+    The result is validated like any configuration; if it would not load, the
+    original file is restored and ConfigError is raised.
+    """
+    import re
+
+    if code not in ("auto", "en", "tr"):
+        raise ConfigError(f"unsupported language {code!r}")
+    line = f'language = "{code}"'
+    original = path.read_text(encoding="utf-8") if path.exists() else None
+    text = original or ""
+    header = re.search(r"(?m)^\[ui\][ \t]*$", text)
+    if header is None:
+        text = text.rstrip("\n") + ("\n\n" if text.strip() else "") + f"[ui]\n{line}\n"
+    else:
+        start = header.end()
+        nxt = re.search(r"(?m)^\[", text[start:])
+        end = start + nxt.start() if nxt else len(text)
+        section = text[start:end]
+        if re.search(r"(?m)^[ \t]*language[ \t]*=", section):
+            section = re.sub(r"(?m)^[ \t]*language[ \t]*=.*$", line, section, count=1)
+        else:
+            section = "\n" + line + section
+        text = text[:start] + section + text[end:]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+    try:
+        load_settings(path)
+    except ConfigError:
+        if original is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_text(original, encoding="utf-8")
+        raise

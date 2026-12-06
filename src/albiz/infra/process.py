@@ -43,6 +43,7 @@ def default_allowlist() -> dict[str, Path]:
         "mpcmdrun": _program_files() / "Windows Defender" / "MpCmdRun.exe",
         "netsh": sys32 / "netsh.exe",
         "schtasks": sys32 / "schtasks.exe",
+        "sc": sys32 / "sc.exe",
         "wevtutil": sys32 / "wevtutil.exe",
     }
 

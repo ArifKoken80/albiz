@@ -23,11 +23,14 @@ from albiz.application.orchestrator import ModuleFactory
 from albiz.application.registry import default_module_registry
 from albiz.domain.enums import PrivilegeLevel
 from albiz.domain.models import ScanSession
+from albiz.remediation.engine import RemediationEngine, is_elevated
+from albiz.remediation.ops import SystemOps, WindowsSystemOps
 from albiz.ui.logo import app_icon, shield_pixmap
 from albiz.ui.pages.dashboard import DashboardPage
 from albiz.ui.pages.findings import FindingsPage
 from albiz.ui.pages.new_scan import NewScanPage
 from albiz.ui.pages.placeholder import PlaceholderPage
+from albiz.ui.pages.remediation import RemediationPage
 from albiz.ui.pages.reports import ReportsPage
 from albiz.ui.pages.risk import RiskPage
 from albiz.ui.pages.scan_progress import ScanProgressPage
@@ -37,7 +40,6 @@ from albiz.ui.workers import TaskRunner
 
 # (page_id, nav label, purpose, planned phase)
 PLANNED_PAGES: tuple[tuple[str, str, str, int], ...] = (
-    ("remediation", "Remediation Center", "Review and approve corrective actions.", 11),
     ("updates", "Update Center", "Signed rule and intelligence packages.", 12),
 )
 
@@ -49,6 +51,7 @@ class MainWindow(QMainWindow):
         runner: TaskRunner,
         registry: Mapping[str, ModuleFactory] | None = None,
         auto_report: bool = True,
+        remediation_ops: SystemOps | None = None,
     ) -> None:
         super().__init__()
         self.runner = runner
@@ -86,10 +89,18 @@ class MainWindow(QMainWindow):
         self.findings = FindingsPage()
         self.risk = RiskPage()
         self.reports = ReportsPage(ctx.report_dir)
+        self.remediation = RemediationPage(
+            RemediationEngine(
+                remediation_ops or WindowsSystemOps(),
+                ctx.paths.remediation,
+                is_elevated(ctx.host),
+            )
+        )
         self.add_page("Scan Progress", self.progress)
         self.add_page("Security Findings", self.findings)
         self.add_page("Risk Overview", self.risk)
         self.add_page("Reports & History", self.reports)
+        self.add_page("Remediation Center", self.remediation)
         for page_id, label, purpose, phase in PLANNED_PAGES:
             self.add_page(label, PlaceholderPage(page_id, label, purpose, phase))
         self.add_page("Settings", SettingsPage(ctx))
@@ -118,6 +129,7 @@ class MainWindow(QMainWindow):
         self.dashboard.apply_scan(session)
         self.findings.apply_scan(session)
         self.risk.apply_scan(session)
+        self.remediation.apply_scan(session)
         # the report goes to the ALBIZ media (never the host); failure is shown, not fatal
         bundle = self.reports.save(session) if self.auto_report else None
         saved = f" · report {bundle.folder.name}" if bundle else ""

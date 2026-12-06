@@ -55,6 +55,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--verify-report", metavar="DIR", help="check a report folder against its SHA256SUMS"
     )
+    parser.add_argument(
+        "--verify-audit", action="store_true", help="check the remediation audit log hash chain"
+    )
+    parser.add_argument(
+        "--rollback",
+        metavar="ACTION_ID",
+        help="restore the backup of an applied fix (requires --operator, administrator)",
+    )
     parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     args = parser.parse_args(argv)
 
@@ -94,6 +102,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.verify_report:
         return _verify(Path(args.verify_report))
+    if args.verify_audit:
+        from albiz.remediation.audit import AuditLog
+
+        ok, _, msg = AuditLog(paths.remediation / "audit.jsonl").verify()
+        print(("Audit log OK: " if ok else "Audit log FAILED: ") + msg)
+        return 0 if ok else 1
+    if args.rollback:
+        return _rollback(ctx, args.rollback, args.operator)
     if args.scan:
         return _cli_scan(
             ctx,
@@ -204,6 +220,23 @@ def _verify(folder: Path) -> int:
     bad = [n for n, st in result.items() if st != "ok"]
     print("Integrity OK" if not bad else f"Integrity FAILED: {len(bad)} problem(s)")
     return 0 if not bad else 1
+
+
+def _rollback(ctx: AppContext, action_id: str, operator: str) -> int:
+    from albiz.remediation.engine import RemediationEngine, RemediationError, is_elevated
+    from albiz.remediation.ops import WindowsSystemOps
+
+    if not operator.strip():
+        print("--rollback requires --operator NAME", file=sys.stderr)
+        return 2
+    engine = RemediationEngine(WindowsSystemOps(), ctx.paths.remediation, is_elevated(ctx.host))
+    try:
+        for line in engine.rollback(action_id, operator.strip()):
+            print(f"restored  {line}")
+    except RemediationError as exc:
+        print(f"Rollback failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

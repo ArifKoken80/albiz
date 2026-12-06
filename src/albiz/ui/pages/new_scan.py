@@ -76,9 +76,11 @@ class NewScanPage(Page):
         mode_row = QHBoxLayout()
         self.read_only = QRadioButton("Read-only")
         self.read_only.setChecked(True)
-        self.assisted = QRadioButton("Assisted remediation (Phase 11)")
+        self.assisted = QRadioButton("Assisted remediation")
         self.assisted.setEnabled(False)
-        self.assisted.setToolTip("Remediation is not implemented yet.")
+        self.assisted.setToolTip(
+            "Scans are always read-only. Review and approve fixes in the Remediation Center."
+        )
         group = QButtonGroup(self)
         group.addButton(self.read_only)
         group.addButton(self.assisted)
@@ -232,7 +234,8 @@ class NewScanPage(Page):
                 else f"Administrator rights: {len(needs_admin)} module(s) will be limited. "
                 + self.ctx.compatibility.elevation_advice
             ),
-            "Remediation: disabled.",
+            "Remediation: never during a scan; fixes are proposed afterwards in the "
+            "Remediation Center and applied only with your approval.",
         ]
         if self.defender_scan.isChecked():
             lines.append(

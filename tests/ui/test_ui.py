@@ -181,10 +181,17 @@ class TestMainWindow:
     def test_all_pages(self, window: MainWindow) -> None:
         assert window.nav.count() == 10
         assert window.stack.count() == 10
-        assert len(PLANNED_PAGES) == 2
-        assert {"new_scan", "settings", "dashboard", "about", "findings", "risk", "reports"} <= set(
-            window.pages
-        )
+        assert len(PLANNED_PAGES) == 1
+        assert {
+            "new_scan",
+            "settings",
+            "dashboard",
+            "about",
+            "findings",
+            "risk",
+            "reports",
+            "remediation",
+        } <= set(window.pages)
 
     def test_navigation(self, window: MainWindow) -> None:
         window.show_page("reports")
@@ -248,7 +255,7 @@ class TestNewScan:
     def test_remediation_mode_unavailable(self, qtbot: Any, tmp_path: Path) -> None:
         page = self._page(qtbot, tmp_path, "win11_25h2_pro_limited_admin")
         assert page.read_only.isChecked() and not page.assisted.isEnabled()
-        assert "Remediation: disabled" in page.summary.text()
+        assert "Remediation: never during a scan" in page.summary.text()
 
     def test_full_profile_and_summary_honesty(self, qtbot: Any, tmp_path: Path) -> None:
         page = self._page(qtbot, tmp_path, "win11_25h2_pro_limited_admin")

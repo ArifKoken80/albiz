@@ -23,6 +23,7 @@ RUNTIME_DIRS = (
     "cache",
     "manifests",
     "baselines",
+    "remediation",
 )
 
 
